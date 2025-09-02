@@ -1,0 +1,254 @@
+/**
+ * Categories Page Module
+ * Provides category management functionality
+ */
+
+class CategoriesPage {
+  constructor() {
+    this.categories = [
+      { id: 'general', name: 'General', color: 'gray', icon: '📝' },
+      { id: 'work', name: 'Work', color: 'blue', icon: '💼' },
+      { id: 'personal', name: 'Personal', color: 'green', icon: '🏠' },
+      { id: 'shopping', name: 'Shopping', color: 'purple', icon: '🛒' },
+      { id: 'health', name: 'Health', color: 'red', icon: '🏥' }
+    ];
+  }
+
+  init() {
+    this.createCategoriesUI();
+    this.bindEvents();
+    this.renderCategories();
+  }
+
+  createCategoriesUI() {
+    const categoriesSection = document.getElementById('categories');
+    if (!categoriesSection) return;
+
+    categoriesSection.innerHTML = `
+      <div class="categories-container">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-xl font-semibold">Categories</h3>
+          <button id="add-category" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg flex items-center space-x-2">
+            <i class="fas fa-plus"></i>
+            <span>Add Category</span>
+          </button>
+        </div>
+        
+        <div id="categories-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Categories will be rendered here -->
+        </div>
+        
+        <div class="mt-8">
+          <h4 class="text-lg font-medium mb-4">Category Statistics</h4>
+          <div id="category-stats" class="bg-gray-800 rounded-lg p-6">
+            <!-- Statistics will be rendered here -->
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  bindEvents() {
+    const addBtn = document.getElementById('add-category');
+    if (addBtn) {
+      addBtn.addEventListener('click', () => this.showAddCategoryModal());
+    }
+  }
+
+  renderCategories() {
+    const grid = document.getElementById('categories-grid');
+    if (!grid) return;
+
+    grid.innerHTML = this.categories.map(category => `
+      <div class="category-card bg-gray-800 rounded-lg p-4 hover:bg-gray-700 transition-colors">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center space-x-3">
+            <span class="text-2xl">${category.icon}</span>
+            <div>
+              <h5 class="font-medium">${category.name}</h5>
+              <p class="text-sm text-gray-400">${this.getTaskCount(category.id)} tasks</p>
+            </div>
+          </div>
+          <div class="flex space-x-2">
+            <button class="edit-category p-2 rounded-lg hover:bg-gray-600" data-id="${category.id}">
+              <i class="fas fa-edit text-sm"></i>
+            </button>
+            <button class="delete-category p-2 rounded-lg hover:bg-red-600" data-id="${category.id}">
+              <i class="fas fa-trash text-sm"></i>
+            </button>
+          </div>
+        </div>
+        <div class="w-full bg-gray-700 rounded-full h-2">
+          <div class="bg-${category.color}-500 h-2 rounded-full" style="width: ${this.getCompletionPercentage(category.id)}%"></div>
+        </div>
+      </div>
+    `).join('');
+
+    // Bind events
+    grid.querySelectorAll('.edit-category').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        this.editCategory(id);
+      });
+    });
+
+    grid.querySelectorAll('.delete-category').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const id = e.currentTarget.dataset.id;
+        this.deleteCategory(id);
+      });
+    });
+
+    this.renderStats();
+  }
+
+  getTaskCount(categoryId) {
+    if (!window.taskManager) return 0;
+    return window.taskManager.tasks.filter(task => task.category === categoryId).length;
+  }
+
+  getCompletionPercentage(categoryId) {
+    if (!window.taskManager) return 0;
+    const categoryTasks = window.taskManager.tasks.filter(task => task.category === categoryId);
+    if (categoryTasks.length === 0) return 0;
+    const completed = categoryTasks.filter(task => task.completed).length;
+    return Math.round((completed / categoryTasks.length) * 100);
+  }
+
+  renderStats() {
+    const statsContainer = document.getElementById('category-stats');
+    if (!statsContainer) return;
+
+    const stats = this.categories.map(category => ({
+      ...category,
+      taskCount: this.getTaskCount(category.id),
+      completedCount: window.taskManager ? 
+        window.taskManager.tasks.filter(task => task.category === category.id && task.completed).length : 0
+    }));
+
+    statsContainer.innerHTML = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        ${stats.map(stat => `
+          <div class="flex items-center justify-between p-3 bg-gray-700 rounded-lg">
+            <div class="flex items-center space-x-3">
+              <span>${stat.icon}</span>
+              <span>${stat.name}</span>
+            </div>
+            <div class="text-right">
+              <div class="font-medium">${stat.completedCount}/${stat.taskCount}</div>
+              <div class="text-sm text-gray-400">${stat.taskCount > 0 ? Math.round((stat.completedCount / stat.taskCount) * 100) : 0}% complete</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  showAddCategoryModal() {
+    if (!window.modal) return;
+
+    const content = `
+      <div>
+        <h3 class="text-lg font-semibold mb-4">Add New Category</h3>
+        <form id="category-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-2">Name</label>
+            <input type="text" id="category-name" class="w-full px-3 py-2 bg-gray-700 rounded-lg" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Icon</label>
+            <input type="text" id="category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" placeholder="📝" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Color</label>
+            <select id="category-color" class="w-full px-3 py-2 bg-gray-700 rounded-lg" required>
+              <option value="gray">Gray</option>
+              <option value="blue">Blue</option>
+              <option value="green">Green</option>
+              <option value="red">Red</option>
+              <option value="purple">Purple</option>
+              <option value="yellow">Yellow</option>
+            </select>
+          </div>
+          <div class="flex space-x-3">
+            <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg">Add Category</button>
+            <button type="button" class="cancel-btn flex-1 bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-lg">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    const modal = window.modal.showModal(content);
+
+    const form = modal.querySelector('#category-form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.addCategory();
+      window.modal.closeModal();
+    });
+
+    modal.querySelector('.cancel-btn').addEventListener('click', () => {
+      window.modal.closeModal();
+    });
+  }
+
+  addCategory() {
+    const name = document.getElementById('category-name').value;
+    const icon = document.getElementById('category-icon').value;
+    const color = document.getElementById('category-color').value;
+
+    if (name && icon && color) {
+      const newCategory = {
+        id: name.toLowerCase().replace(/\s+/g, '-'),
+        name,
+        icon,
+        color
+      };
+
+      this.categories.push(newCategory);
+      this.renderCategories();
+
+      if (window.utils && window.utils.showToast) {
+        window.utils.showToast('Category added successfully!', 'success');
+      }
+    }
+  }
+
+  editCategory(id) {
+    // Implementation for editing categories
+    if (window.utils && window.utils.showToast) {
+      window.utils.showToast('Edit functionality coming soon!', 'info');
+    }
+  }
+
+  deleteCategory(id) {
+    if (window.modal) {
+      window.modal.showConfirm(
+        'Are you sure you want to delete this category?',
+        () => {
+          this.categories = this.categories.filter(cat => cat.id !== id);
+          this.renderCategories();
+          if (window.utils && window.utils.showToast) {
+            window.utils.showToast('Category deleted!', 'success');
+          }
+        }
+      );
+    }
+  }
+}
+
+// Initialize categories page when navigation loads it
+window.categoriesPage = new CategoriesPage();
+
+// Auto-initialize if we're on the categories section
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.location.hash === '#categories') {
+      window.categoriesPage.init();
+    }
+  });
+} else {
+  if (window.location.hash === '#categories') {
+    window.categoriesPage.init();
+  }
+}

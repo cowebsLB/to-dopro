@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TodoPro - Advanced Task Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/custom-theme.css">
+    <style>
+      /* Base styles */
+      .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        color: rgb(209 213 219);
+        transition: all 0.2s;
+      }
+      .nav-link:hover {
+        background-color: rgb(55 65 81);
+        color: rgb(255 255 255);
+      }
+      .nav-link.active {
+        background-color: rgb(37 99 235);
+        color: rgb(255 255 255);
+      }
+      .nav-link i {
+        width: 1.25rem;
+        text-align: center;
+      }
+
+      /* Filter buttons */
+      .filter-btn {
+        background-color: rgb(55 65 81);
+        color: rgb(209 213 219);
+        padding: 0.5rem 1rem;
+        border-radius: 0.5rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .filter-btn:hover {
+        background-color: rgb(75 85 99);
+        color: rgb(255 255 255);
+      }
+      .filter-btn.active {
+        background-color: rgb(37 99 235);
+        color: rgb(255 255 255);
+      }
+      
+      /* Section styles */
+      .section {
+        display: none;
+      }
+      .section.active {
+        display: block;
+      }
+      
+      /* Card styles */
+      .stat-card {
+        background-color: rgb(31 41 55);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.2s;
+      }
+      .stat-card:hover {
+        background-color: rgb(55 65 81);
+      }
+      
+      /* Mobile responsive */
+      @media (max-width: 1024px) {
+        .sidebar-open #sidebar {
+          transform: translateX(0);
+        }
+        .sidebar-open #mobile-overlay {
+          display: block;
+        }
+      }
+      
+      /* Toast notifications */
+      .toast {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+        padding: 12px 16px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+        max-width: 300px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+      .toast.show { transform: translateX(0); }
+      .toast.success { background: #10b981; }
+      .toast.error { background: #ef4444; }
+      .toast.info { background: #3b82f6; }
+      .toast.warning { background: #f59e0b; }
+      
+      /* Charts */
+      .chart-container { position: relative; height: 300px; }
+      
+      /* Animations */
+      .fade-in { animation: fadeIn 0.3s ease-in; }
+      @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+      
+      /* Task styles */
+      .task-item { transition: all 0.2s ease; }
+      .task-item:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+      
+      /* Drag and drop */
+      .dragging { opacity: 0.5 !important; transform: scale(0.95); }
+      .drop-target { border: 2px dashed rgba(59, 130, 246, 0.5); }
+      .drag-over { background: rgba(59, 130, 246, 0.1) !important; }
+      
+      /* Custom scrollbar */
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: rgba(31, 41, 55, 0.5); }
+      ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.5); border-radius: 3px; }
+      ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.7); }
+    </style>
+  </head>
+  
+  <body class="bg-gray-900 text-white min-h-screen flex" id="app-body">
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden lg:hidden"></div>
+    
+    <!-- Sidebar Navigation -->
+    <nav id="sidebar" class="sidebar fixed lg:relative inset-y-0 left-0 z-50 w-64 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+      <div class="flex flex-col h-full">
+        <!-- Sidebar Header -->
+        <div class="flex items-center justify-between p-4 border-b border-gray-700">
+          <h1 class="logo text-xl font-bold">TodoPro</h1>
+          <button id="sidebar-close" class="lg:hidden p-1 rounded text-gray-400 hover:text-white" 
+                  title="Close menu" aria-label="Close navigation menu">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        
+        <!-- Navigation Menu -->
+        <div class="flex-1 overflow-y-auto py-4">
+          <ul class="space-y-1 px-3">
+            <!-- Core Features -->
+            <li class="nav-item active"><a href="#dashboard" class="nav-link" data-section="dashboard">
+              <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a></li>
+            <li class="nav-item"><a href="#tasks" class="nav-link" data-section="tasks">
+              <i class="fas fa-tasks"></i> Tasks
+            </a></li>
+            
+            <!-- Organization -->
+            <li class="pt-4">
+              <div class="nav-section-header">Organization</div>
+            </li>
+            <li class="nav-item"><a href="#categories" class="nav-link" data-section="categories">
+              <i class="fas fa-tags"></i> Categories
+            </a></li>
+            <li class="nav-item"><a href="#calendar" class="nav-link" data-section="calendar">
+              <i class="fas fa-calendar-alt"></i> Calendar
+            </a></li>
+            <li class="nav-item"><a href="#reminders" class="nav-link" data-section="reminders">
+              <i class="fas fa-bell"></i> Reminders
+            </a></li>
+            <li class="nav-item"><a href="#subtasks" class="nav-link" data-section="subtasks">
+              <i class="fas fa-list-ul"></i> Subtasks
+            </a></li>
+            
+            <!-- Archives & History -->
+            <li class="pt-4">
+              <div class="nav-section-header">Archives</div>
+            </li>
+            <li class="nav-item"><a href="#archives" class="nav-link" data-section="archives">
+              <i class="fas fa-archive"></i> Archives
+            </a></li>
+            <li class="nav-item"><a href="#history" class="nav-link" data-section="history">
+              <i class="fas fa-history"></i> History
+            </a></li>
+            
+            <!-- Planning & Goals -->
+            <li class="pt-4">
+              <div class="nav-section-header">Planning</div>
+            </li>
+            <li class="nav-item"><a href="#goals" class="nav-link" data-section="goals">
+              <i class="fas fa-bullseye"></i> Goals
+            </a></li>
+            <li class="nav-item"><a href="#analytics" class="nav-link" data-section="analytics">
+              <i class="fas fa-chart-line"></i> Analytics
+            </a></li>
+            
+            <!-- Productivity Tools -->
+            <li class="pt-4">
+              <div class="nav-section-header">Tools</div>
+            </li>
+            <li class="nav-item"><a href="#pomodoro" class="nav-link" data-section="pomodoro">
+              <i class="fas fa-clock"></i> Pomodoro
+            </a></li>
+            <li class="nav-item"><a href="#scratchpad" class="nav-link" data-section="scratchpad">
+              <i class="fas fa-sticky-note"></i> Scratchpad
+            </a></li>
+            <li class="nav-item"><a href="#inspiration" class="nav-link" data-section="inspiration">
+              <i class="fas fa-quote-right"></i> Inspiration
+            </a></li>
+            <li class="nav-item"><a href="#integrations" class="nav-link" data-section="integrations">
+              <i class="fas fa-plug"></i> Integrations
+            </a></li>
+          </ul>
+        </div>
+        
+        <!-- Settings at Bottom -->
+        <div class="border-t border-gray-700">
+          <ul class="space-y-1 px-3 py-3">
+            <li class="nav-item"><a href="#settings" class="nav-link" data-section="settings">
+              <i class="fas fa-cog"></i> Settings
+            </a></li>
+          </ul>
+        </div>
+        
+        <!-- Sidebar Footer -->
+        <div class="p-4 border-t border-gray-700">
+          <div class="flex gap-2">
+            <button id="theme-toggle" class="flex-1 bg-gray-700 p-2 rounded hover:bg-gray-600" title="Toggle Theme">
+              <i class="fas fa-moon"></i>
+            </button>
+            <button id="export-btn" class="flex-1 bg-blue-600 p-2 rounded hover:bg-blue-700" title="Export">
+              <i class="fas fa-download"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-h-screen">
+      <!-- Mobile Header -->
+      <header class="lg:hidden bg-gray-800 p-4 flex items-center justify-between border-b border-gray-700">
+        <button id="sidebar-open" class="p-2 rounded text-gray-400 hover:text-white" 
+                title="Open menu" aria-label="Open navigation menu">
+          <i class="fas fa-bars"></i>
+        </button>
+        <h1 class="text-lg font-semibold" id="page-title">Dashboard</h1>
+        <button id="mobile-add" class="bg-blue-600 p-2 rounded hover:bg-blue-700" 
+                title="Add task" aria-label="Add new task">
+          <i class="fas fa-plus"></i>
+        </button>
+      </header>
+
+      <!-- Content Sections -->
+      <main class="flex-1 overflow-auto">
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="section active p-6 fade-in">
+          <div class="max-w-7xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Dashboard</h1>
+              <p class="text-gray-400">Your productivity command center</p>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+              <div class="stat-card hover-lift">
+                <div class="stat-number" id="dash-total">0</div>
+                <div class="text-sm text-gray-400">Total Tasks</div>
+              </div>
+              <div class="stat-card hover-lift">
+                <div class="stat-number" id="dash-completed">0</div>
+                <div class="text-sm text-gray-400">Completed</div>
+              </div>
+              <div class="stat-card hover-lift">
+                <div class="stat-number" id="dash-overdue">0</div>
+                <div class="text-sm text-gray-400">Overdue</div>
+              </div>
+              <div class="stat-card hover-lift">
+                <div class="stat-number" id="dash-streak">0</div>
+                <div class="text-sm text-gray-400">Day Streak</div>
+              </div>
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+              <div class="card hover-lift p-6">
+                <h3 class="text-lg font-semibold mb-4 gradient-text">Completion Trend</h3>
+                <div class="chart-container">
+                  <canvas id="completion-chart"></canvas>
+                </div>
+              </div>
+              <div class="card hover-lift p-6">
+                <h3 class="text-lg font-semibold mb-4 gradient-text">Priority Distribution</h3>
+                <div class="chart-container">
+                  <canvas id="priority-chart"></canvas>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card hover-lift p-6">
+              <h3 class="text-lg font-semibold mb-4 gradient-text">Quick Actions</h3>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button id="quick-add" class="btn btn-primary p-4 rounded-lg text-center">
+                  <i class="fas fa-plus text-2xl mb-2 block"></i>
+                  <span>Add Task</span>
+                </button>
+                <button id="quick-clear" class="btn btn-secondary p-4 rounded-lg text-center">
+                  <i class="fas fa-trash text-2xl mb-2 block"></i>
+                  <span>Clear Done</span>
+                </button>
+                <button id="quick-bulk" class="bg-purple-600 hover:bg-purple-700 p-4 rounded-lg text-center transition">
+                  <i class="fas fa-layer-group text-2xl mb-2 block"></i>
+                  <span>Bulk Actions</span>
+                </button>
+                <button id="quick-export" class="bg-green-600 hover:bg-green-700 p-4 rounded-lg text-center transition">
+                  <i class="fas fa-download text-2xl mb-2 block"></i>
+                  <span>Export</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Tasks Section (Existing functionality moved here) -->
+        <section id="tasks" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Tasks</h1>
+              <p class="text-gray-400">Manage your to-do items</p>
+            </div>
+            
+            <!-- Task Controls -->
+            <div class="flex flex-wrap gap-4 mb-6">
+              <div class="flex-1 min-w-64">
+                <input id="todo-input" type="text" placeholder="Search tasks or add new..." 
+                       class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              </div>
+              <button id="add-btn" class="bg-blue-600 hover:bg-blue-700 px-6 py-3 rounded-lg font-semibold transition">
+                <i class="fas fa-plus mr-2"></i>Add Task
+              </button>
+            </div>
+            
+            <!-- Filters -->
+            <div class="bg-gray-800 rounded-xl p-4 mb-6">
+              <div class="flex flex-wrap gap-2 mb-4">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="active">Active</button>
+                <button class="filter-btn" data-filter="completed">Completed</button>
+                <button class="filter-btn" data-filter="high">High Priority</button>
+                <button class="filter-btn" data-filter="overdue">Overdue</button>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <select id="sort-select" class="bg-gray-700 p-2 rounded text-white" 
+                        title="Sort options" aria-label="Sort tasks">
+                  <option value="created">Sort by Created</option>
+                  <option value="priority">Sort by Priority</option>
+                  <option value="dueDate">Sort by Due Date</option>
+                  <option value="alphabetical">Sort A-Z</option>
+                </select>
+                <button id="bulk-actions" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded">
+                  Bulk Actions
+                </button>
+              </div>
+            </div>
+            
+            <!-- Task List -->
+            <div class="bg-gray-800 rounded-xl">
+              <ul id="todo-list" class="divide-y divide-gray-700"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Other sections will be added here... -->
+        <!-- For brevity, I'll add placeholders for other sections -->
+        <section id="analytics" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Analytics</h1>
+            <div class="text-gray-400">Detailed analytics coming soon...</div>
+          </div>
+        </section>
+
+        <section id="categories" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Categories</h1>
+            <div class="text-gray-400">Category management coming soon...</div>
+          </div>
+        </section>
+
+        <!-- Additional sections... -->
+        <section id="calendar" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Calendar</h1>
+            <div class="text-gray-400">Calendar view coming soon...</div>
+          </div>
+        </section>
+
+        <section id="reminders" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Reminders</h1>
+            <div class="text-gray-400">Reminder management coming soon...</div>
+          </div>
+        </section>
+
+        <!-- Categories Section -->
+        <section id="categories" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Categories</h1>
+              <p class="text-gray-400">Organize your tasks by category</p>
+            </div>
+
+            <!-- Category Management -->
+            <div class="grid md:grid-cols-3 gap-6 mb-8">
+              <!-- Add New Category -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-plus-circle text-blue-400 mr-2"></i>
+                  Add Category
+                </h3>
+                <div class="space-y-4">
+                  <input type="text" id="category-name" placeholder="Category name..." 
+                         class="w-full p-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <div class="grid grid-cols-4 gap-2" id="category-colors">
+                    <div class="w-8 h-8 bg-blue-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="blue"></div>
+                    <div class="w-8 h-8 bg-green-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="green"></div>
+                    <div class="w-8 h-8 bg-red-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="red"></div>
+                    <div class="w-8 h-8 bg-purple-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="purple"></div>
+                    <div class="w-8 h-8 bg-yellow-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="yellow"></div>
+                    <div class="w-8 h-8 bg-pink-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="pink"></div>
+                    <div class="w-8 h-8 bg-indigo-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="indigo"></div>
+                    <div class="w-8 h-8 bg-gray-500 rounded cursor-pointer hover:scale-110 transition-transform" data-color="gray"></div>
+                  </div>
+                  <select id="category-icon" class="w-full p-3 bg-gray-700 rounded-lg">
+                    <option value="fa-folder">📁 Folder</option>
+                    <option value="fa-briefcase">💼 Work</option>
+                    <option value="fa-home">🏠 Home</option>
+                    <option value="fa-shopping-cart">🛒 Shopping</option>
+                    <option value="fa-heart">💚 Health</option>
+                    <option value="fa-graduation-cap">🎓 Education</option>
+                    <option value="fa-car">🚗 Travel</option>
+                    <option value="fa-gamepad">🎮 Entertainment</option>
+                  </select>
+                  <button id="add-category-btn" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg transition">
+                    Add Category
+                  </button>
+                </div>
+              </div>
+
+              <!-- Category Statistics -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-chart-pie text-green-400 mr-2"></i>
+                  Statistics
+                </h3>
+                <div id="category-stats" class="space-y-3">
+                  <!-- Stats will be populated by JavaScript -->
+                  <div class="text-center text-gray-400 py-8">
+                    No categories yet
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-lightning-bolt text-yellow-400 mr-2"></i>
+                  Quick Actions
+                </h3>
+                <div class="space-y-3">
+                  <button id="merge-categories" class="w-full bg-purple-600 hover:bg-purple-700 p-3 rounded-lg transition">
+                    <i class="fas fa-compress-arrows-alt mr-2"></i>
+                    Merge Categories
+                  </button>
+                  <button id="bulk-recategorize" class="w-full bg-orange-600 hover:bg-orange-700 p-3 rounded-lg transition">
+                    <i class="fas fa-tags mr-2"></i>
+                    Bulk Recategorize
+                  </button>
+                  <button id="category-export" class="w-full bg-green-600 hover:bg-green-700 p-3 rounded-lg transition">
+                    <i class="fas fa-download mr-2"></i>
+                    Export Categories
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Categories List -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <h3 class="text-lg font-semibold mb-4">All Categories</h3>
+              <div id="categories-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Categories will be populated by JavaScript -->
+                <div class="text-center text-gray-400 py-8 col-span-full">
+                  No categories created yet. Add your first category above!
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Calendar Section -->
+        <section id="calendar" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Calendar</h1>
+              <p class="text-gray-400">View and manage tasks by date</p>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6">
+              <!-- Calendar View -->
+              <div class="lg:col-span-3 bg-gray-800 rounded-xl p-6">
+                <div class="flex items-center justify-between mb-6">
+                  <h3 class="text-xl font-semibold" id="calendar-month-year">September 2025</h3>
+                  <div class="flex gap-2">
+                    <button id="calendar-prev" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">
+                      <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button id="calendar-today" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                      Today
+                    </button>
+                    <button id="calendar-next" class="p-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">
+                      <i class="fas fa-chevron-right"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div class="grid grid-cols-7 gap-1" id="calendar-grid">
+                  <!-- Calendar will be populated by JavaScript -->
+                </div>
+              </div>
+
+              <!-- Calendar Sidebar -->
+              <div class="space-y-6">
+                <!-- Mini Calendar -->
+                <div class="bg-gray-800 rounded-xl p-4">
+                  <h4 class="font-semibold mb-3">Quick View</h4>
+                  <div class="text-sm">
+                    <div class="grid grid-cols-7 gap-1 text-center text-gray-400 mb-2">
+                      <div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div>
+                    </div>
+                    <div id="mini-calendar" class="grid grid-cols-7 gap-1 text-center">
+                      <!-- Mini calendar will be populated -->
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Today's Tasks -->
+                <div class="bg-gray-800 rounded-xl p-4">
+                  <h4 class="font-semibold mb-3">Today's Tasks</h4>
+                  <div id="today-tasks" class="space-y-2">
+                    <div class="text-gray-400 text-sm">No tasks for today</div>
+                  </div>
+                </div>
+
+                <!-- Upcoming Deadlines -->
+                <div class="bg-gray-800 rounded-xl p-4">
+                  <h4 class="font-semibold mb-3">Upcoming Deadlines</h4>
+                  <div id="upcoming-deadlines" class="space-y-2">
+                    <div class="text-gray-400 text-sm">No upcoming deadlines</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reminders Section -->
+        <section id="reminders" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Reminders</h1>
+              <p class="text-gray-400">Set up notifications and alerts</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-8">
+              <!-- Create Reminder -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-bell text-blue-400 mr-2"></i>
+                  Create Reminder
+                </h3>
+                <div class="space-y-4">
+                  <input type="text" id="reminder-title" placeholder="Reminder title..." 
+                         class="w-full p-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <textarea id="reminder-message" placeholder="Message..." rows="3"
+                            class="w-full p-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                  <div class="grid grid-cols-2 gap-3">
+                    <input type="date" id="reminder-date" class="p-3 bg-gray-700 rounded-lg">
+                    <input type="time" id="reminder-time" class="p-3 bg-gray-700 rounded-lg">
+                  </div>
+                  <select id="reminder-type" class="w-full p-3 bg-gray-700 rounded-lg">
+                    <option value="once">One-time reminder</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                  <select id="reminder-priority" class="w-full p-3 bg-gray-700 rounded-lg">
+                    <option value="low">Low Priority</option>
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="high">High Priority</option>
+                  </select>
+                  <button id="create-reminder-btn" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg transition">
+                    Create Reminder
+                  </button>
+                </div>
+              </div>
+
+              <!-- Notification Settings -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-cog text-gray-400 mr-2"></i>
+                  Notification Settings
+                </h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span>Browser Notifications</span>
+                    <button id="toggle-browser-notifications" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition">
+                      Enable
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span>Sound Alerts</span>
+                    <button id="toggle-sound-alerts" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition">
+                      Enable
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span>Email Reminders</span>
+                    <button id="toggle-email-reminders" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg transition">
+                      Setup
+                    </button>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium mb-2">Default Lead Time</label>
+                    <select id="default-lead-time" class="w-full p-3 bg-gray-700 rounded-lg">
+                      <option value="0">At the time</option>
+                      <option value="5">5 minutes before</option>
+                      <option value="15" selected>15 minutes before</option>
+                      <option value="30">30 minutes before</option>
+                      <option value="60">1 hour before</option>
+                      <option value="1440">1 day before</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Reminders -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <h3 class="text-lg font-semibold mb-4">Active Reminders</h3>
+              <div id="reminders-list" class="space-y-3">
+                <div class="text-center text-gray-400 py-8">
+                  No active reminders. Create your first reminder above!
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Subtasks Section -->
+        <section id="subtasks" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Subtasks</h1>
+              <p class="text-gray-400">Break down complex tasks into manageable steps</p>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+              <!-- Subtask Overview -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-list-ul text-blue-400 mr-2"></i>
+                  Overview
+                </h3>
+                <div class="space-y-4">
+                  <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-blue-400" id="total-subtasks">0</div>
+                    <div class="text-sm text-gray-400">Total Subtasks</div>
+                  </div>
+                  <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-green-400" id="completed-subtasks">0</div>
+                    <div class="text-sm text-gray-400">Completed</div>
+                  </div>
+                  <div class="bg-gray-700 p-4 rounded-lg">
+                    <div class="text-2xl font-bold text-orange-400" id="progress-percentage">0%</div>
+                    <div class="text-sm text-gray-400">Progress</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Actions -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-lightning-bolt text-yellow-400 mr-2"></i>
+                  Quick Actions
+                </h3>
+                <div class="space-y-3">
+                  <button id="create-subtask-template" class="w-full bg-purple-600 hover:bg-purple-700 p-3 rounded-lg transition">
+                    <i class="fas fa-template mr-2"></i>
+                    Create Template
+                  </button>
+                  <button id="bulk-add-subtasks" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg transition">
+                    <i class="fas fa-plus-square mr-2"></i>
+                    Bulk Add Subtasks
+                  </button>
+                  <button id="convert-to-task" class="w-full bg-green-600 hover:bg-green-700 p-3 rounded-lg transition">
+                    <i class="fas fa-arrow-up mr-2"></i>
+                    Convert to Task
+                  </button>
+                </div>
+              </div>
+
+              <!-- Templates -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-clipboard-list text-green-400 mr-2"></i>
+                  Templates
+                </h3>
+                <div id="subtask-templates" class="space-y-2">
+                  <div class="p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition" data-template="project">
+                    📋 Project Planning
+                  </div>
+                  <div class="p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition" data-template="research">
+                    🔍 Research Task
+                  </div>
+                  <div class="p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition" data-template="meeting">
+                    🤝 Meeting Preparation
+                  </div>
+                  <div class="p-2 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition" data-template="travel">
+                    ✈️ Travel Planning
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tasks with Subtasks -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <h3 class="text-lg font-semibold mb-4">Tasks with Subtasks</h3>
+              <div id="tasks-with-subtasks" class="space-y-4">
+                <div class="text-center text-gray-400 py-8">
+                  No tasks with subtasks yet. Add subtasks to existing tasks!
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Archives Section -->
+        <section id="archives" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Archives</h1>
+              <p class="text-gray-400">Completed and archived tasks</p>
+            </div>
+
+            <div class="grid md:grid-cols-4 gap-6 mb-8">
+              <!-- Archive Stats -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-chart-bar text-blue-400 mr-2"></i>
+                  Statistics
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-400" id="archived-count">0</div>
+                    <div class="text-sm text-gray-400">Archived Tasks</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="completed-this-month">0</div>
+                    <div class="text-sm text-gray-400">This Month</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Archive Actions -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-cog text-gray-400 mr-2"></i>
+                  Actions
+                </h3>
+                <div class="space-y-3">
+                  <button id="auto-archive-btn" class="w-full bg-blue-600 hover:bg-blue-700 p-2 rounded-lg transition text-sm">
+                    Auto Archive
+                  </button>
+                  <button id="bulk-restore-btn" class="w-full bg-green-600 hover:bg-green-700 p-2 rounded-lg transition text-sm">
+                    Bulk Restore
+                  </button>
+                  <button id="permanent-delete-btn" class="w-full bg-red-600 hover:bg-red-700 p-2 rounded-lg transition text-sm">
+                    Permanent Delete
+                  </button>
+                </div>
+              </div>
+
+              <!-- Filter Options -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-filter text-purple-400 mr-2"></i>
+                  Filters
+                </h3>
+                <div class="space-y-2">
+                  <select id="archive-date-filter" class="w-full p-2 bg-gray-700 rounded text-sm">
+                    <option value="all">All Time</option>
+                    <option value="week">This Week</option>
+                    <option value="month">This Month</option>
+                    <option value="quarter">This Quarter</option>
+                    <option value="year">This Year</option>
+                  </select>
+                  <select id="archive-category-filter" class="w-full p-2 bg-gray-700 rounded text-sm">
+                    <option value="all">All Categories</option>
+                    <!-- Categories will be populated -->
+                  </select>
+                </div>
+              </div>
+
+              <!-- Archive Settings -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-sliders-h text-orange-400 mr-2"></i>
+                  Settings
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-sm">
+                    <label class="block mb-1">Auto-archive after:</label>
+                    <select id="auto-archive-days" class="w-full p-2 bg-gray-700 rounded text-sm">
+                      <option value="7">7 days</option>
+                      <option value="30" selected>30 days</option>
+                      <option value="90">90 days</option>
+                      <option value="365">1 year</option>
+                      <option value="never">Never</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Archived Tasks List -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">Archived Tasks</h3>
+                <div class="flex gap-2">
+                  <input type="text" id="archive-search" placeholder="Search archives..." 
+                         class="px-3 py-2 bg-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-blue-500">
+                  <button id="archive-export" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm transition">
+                    <i class="fas fa-download mr-1"></i>Export
+                  </button>
+                </div>
+              </div>
+              <div id="archived-tasks-list" class="space-y-3">
+                <div class="text-center text-gray-400 py-8">
+                  No archived tasks yet. Completed tasks will appear here.
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Goals Section -->
+        <section id="goals" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Goals</h1>
+              <p class="text-gray-400">Set and track your long-term objectives</p>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6 mb-8">
+              <!-- Goal Creation -->
+              <div class="lg:col-span-2 bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-bullseye text-blue-400 mr-2"></i>
+                  Create New Goal
+                </h3>
+                <div class="space-y-4">
+                  <input type="text" id="goal-title" placeholder="Goal title..." 
+                         class="w-full p-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500">
+                  <textarea id="goal-description" placeholder="Describe your goal..." rows="3"
+                            class="w-full p-3 bg-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                  <div class="grid grid-cols-2 gap-3">
+                    <select id="goal-category" class="p-3 bg-gray-700 rounded-lg">
+                      <option value="personal">🏠 Personal</option>
+                      <option value="career">💼 Career</option>
+                      <option value="health">💚 Health</option>
+                      <option value="financial">💰 Financial</option>
+                      <option value="education">🎓 Education</option>
+                      <option value="creative">🎨 Creative</option>
+                    </select>
+                    <select id="goal-timeframe" class="p-3 bg-gray-700 rounded-lg">
+                      <option value="30">30 days</option>
+                      <option value="90" selected>90 days</option>
+                      <option value="180">6 months</option>
+                      <option value="365">1 year</option>
+                      <option value="custom">Custom</option>
+                    </select>
+                  </div>
+                  <input type="date" id="goal-deadline" class="w-full p-3 bg-gray-700 rounded-lg">
+                  <div class="grid grid-cols-2 gap-3">
+                    <input type="number" id="goal-target" placeholder="Target number..." 
+                           class="p-3 bg-gray-700 rounded-lg">
+                    <input type="text" id="goal-unit" placeholder="Unit (hours, tasks, etc.)" 
+                           class="p-3 bg-gray-700 rounded-lg">
+                  </div>
+                  <button id="create-goal-btn" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg transition">
+                    Create Goal
+                  </button>
+                </div>
+              </div>
+
+              <!-- Goal Templates -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-template text-purple-400 mr-2"></i>
+                  Templates
+                </h3>
+                <div class="space-y-2">
+                  <div class="p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition text-sm" data-template="fitness">
+                    🏃‍♂️ Fitness Goal
+                  </div>
+                  <div class="p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition text-sm" data-template="learning">
+                    📚 Learning Goal
+                  </div>
+                  <div class="p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition text-sm" data-template="productivity">
+                    ⚡ Productivity Goal
+                  </div>
+                  <div class="p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition text-sm" data-template="savings">
+                    💰 Savings Goal
+                  </div>
+                  <div class="p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition text-sm" data-template="habit">
+                    🔄 Habit Building
+                  </div>
+                </div>
+              </div>
+
+              <!-- Goal Statistics -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-chart-line text-green-400 mr-2"></i>
+                  Progress
+                </h3>
+                <div class="space-y-4">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="goals-completed">0</div>
+                    <div class="text-sm text-gray-400">Goals Completed</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-400" id="goals-active">0</div>
+                    <div class="text-sm text-gray-400">Active Goals</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-orange-400" id="goals-success-rate">0%</div>
+                    <div class="text-sm text-gray-400">Success Rate</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Goals -->
+            <div class="bg-gray-800 rounded-xl p-6 mb-6">
+              <h3 class="text-lg font-semibold mb-4">Active Goals</h3>
+              <div id="active-goals-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="text-center text-gray-400 py-8 col-span-full">
+                  No active goals yet. Create your first goal above!
+                </div>
+              </div>
+            </div>
+
+            <!-- Goal History -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <h3 class="text-lg font-semibold mb-4">Goal History</h3>
+              <div id="goal-history-list" class="space-y-3">
+                <div class="text-center text-gray-400 py-8">
+                  No completed goals yet. Keep working towards your active goals!
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- History Section -->
+        <section id="history" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">History</h1>
+              <p class="text-gray-400">Track your productivity and task completion over time</p>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6 mb-8">
+              <!-- Activity Overview -->
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-activity text-blue-400 mr-2"></i>
+                  Today
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="today-completed">0</div>
+                    <div class="text-sm text-gray-400">Completed</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-blue-400" id="today-created">0</div>
+                    <div class="text-sm text-gray-400">Created</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-calendar-week text-green-400 mr-2"></i>
+                  This Week
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="week-completed">0</div>
+                    <div class="text-sm text-gray-400">Completed</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-xl font-bold text-orange-400" id="week-streak">0</div>
+                    <div class="text-sm text-gray-400">Day Streak</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-calendar-alt text-purple-400 mr-2"></i>
+                  This Month
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="month-completed">0</div>
+                    <div class="text-sm text-gray-400">Completed</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-xl font-bold text-blue-400" id="month-average">0</div>
+                    <div class="text-sm text-gray-400">Daily Average</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-trophy text-yellow-400 mr-2"></i>
+                  All Time
+                </h3>
+                <div class="space-y-3">
+                  <div class="text-center">
+                    <div class="text-2xl font-bold text-green-400" id="total-completed">0</div>
+                    <div class="text-sm text-gray-400">Total Tasks</div>
+                  </div>
+                  <div class="text-center">
+                    <div class="text-xl font-bold text-purple-400" id="best-day">0</div>
+                    <div class="text-sm text-gray-400">Best Day</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Activity Chart -->
+            <div class="bg-gray-800 rounded-xl p-6 mb-6">
+              <h3 class="text-lg font-semibold mb-4">Activity Chart</h3>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="activity-chart" class="w-full h-full"></canvas>
+              </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">Recent Activity</h3>
+                <div class="flex gap-2">
+                  <select id="history-filter" class="px-3 py-2 bg-gray-700 rounded-lg text-sm">
+                    <option value="all">All Activity</option>
+                    <option value="completed">Completed Tasks</option>
+                    <option value="created">Created Tasks</option>
+                    <option value="edited">Edited Tasks</option>
+                    <option value="deleted">Deleted Tasks</option>
+                  </select>
+                  <button id="export-history" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm transition">
+                    <i class="fas fa-download mr-1"></i>Export
+                  </button>
+                </div>
+              </div>
+              <div id="recent-activity-list" class="space-y-3 max-h-96 overflow-y-auto">
+                <div class="text-center text-gray-400 py-8">
+                  No activity recorded yet. Start using the app to see your history!
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="settings" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Settings</h1>
+            <div class="grid md:grid-cols-2 gap-6">
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4">Appearance</h3>
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between">
+                    <span>Dark Mode</span>
+                    <button id="settings-theme" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Toggle</button>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4">Data</h3>
+                <div class="space-y-4">
+                  <button id="settings-export" class="w-full bg-green-600 hover:bg-green-700 p-3 rounded">Export Data</button>
+                  <button id="settings-import" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded">Import Data</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- More section placeholders -->
+        <section id="subtasks" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Subtasks</h1>
+            <div class="text-gray-400">Subtask management coming soon...</div>
+          </div>
+        </section>
+
+        <section id="archives" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Archives</h1>
+            <div class="text-gray-400">Archive management coming soon...</div>
+          </div>
+        </section>
+
+        <section id="scratchpad" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Scratchpad</h1>
+            <div class="bg-gray-800 rounded-xl p-6">
+              <textarea id="scratchpad-content" placeholder="Quick notes and ideas..." 
+                        class="w-full h-64 p-4 bg-gray-700 text-white placeholder-gray-400 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <section id="goals" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Goals</h1>
+            <div class="text-gray-400">Goals and milestones coming soon...</div>
+          </div>
+        </section>
+
+        <section id="pomodoro" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Pomodoro Timer</h1>
+            <div class="bg-gray-800 rounded-xl p-8 text-center">
+              <div class="text-6xl font-bold mb-4" id="timer-display">25:00</div>
+              <div class="flex justify-center gap-4">
+                <button id="timer-start" class="bg-green-600 hover:bg-green-700 px-6 py-3 rounded-lg">Start</button>
+                <button id="timer-pause" class="bg-yellow-600 hover:bg-yellow-700 px-6 py-3 rounded-lg">Pause</button>
+                <button id="timer-reset" class="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-lg">Reset</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="inspiration" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Inspiration</h1>
+            <div class="bg-gray-800 rounded-xl p-8 text-center">
+              <div class="text-xl italic mb-4" id="quote-text">"The way to get started is to quit talking and begin doing."</div>
+              <div class="text-gray-400" id="quote-author">- Walt Disney</div>
+              <button id="new-quote" class="mt-4 bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded">New Quote</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="history" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">History</h1>
+            <div class="text-gray-400">Productivity history coming soon...</div>
+          </div>
+        </section>
+
+        <section id="integrations" class="section p-6">
+          <div class="max-w-6xl mx-auto">
+            <h1 class="text-3xl font-bold mb-6">Integrations</h1>
+            <div class="text-gray-400">Third-party integrations coming soon...</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modular JavaScript Files -->
+    <script src="js/config.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/theme.js"></script>
+    <script src="js/modal.js"></script>
+    <script src="js/taskManager.js"></script>
+    <script src="js/categories.js"></script>
+    <script src="js/pages/calendar.js"></script>
+    <script src="js/reminders.js"></script>
+    <script src="js/subtasks.js"></script>
+    <script src="js/archives.js"></script>
+    <script src="js/goals.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/navigation.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/dragdrop.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/filters.js"></script>
+    <script src="js/tasks.js"></script>
+    <script src="js/app-new.js"></script>
+
+    <!-- Floating Action Button -->
+    <button class="floating-action-btn" id="floating-add-btn" title="Quick Add Task">
+      <i class="fas fa-plus"></i>
+    </button>
+  </body>
+</html>
