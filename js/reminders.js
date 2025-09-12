@@ -401,11 +401,11 @@ class RemindersManager {
             <div class="flex space-x-1">
               <button class="p-2 text-gray-400 hover:text-blue-400 transition-colors" 
                       onclick="window.remindersManager.editReminder('${reminder.id}')" title="Edit">
-                <i class="fas fa-edit"></i>
+                ${window.icons?.toHTML?.('edit', { class: 'w-4 h-4' }) || ''}
               </button>
               <button class="p-2 text-gray-400 hover:text-red-400 transition-colors" 
                       onclick="window.remindersManager.deleteReminder('${reminder.id}')" title="Delete">
-                <i class="fas fa-trash"></i>
+                ${window.icons?.toHTML?.('trash', { class: 'w-4 h-4' }) || ''}
               </button>
             </div>
           </div>
@@ -421,21 +421,21 @@ class RemindersManager {
             </span>
           </div>
           <div class="flex flex-wrap gap-2 text-xs">
-            <button class="px-2 py-1 bg-blue-700 hover:bg-blue-600 rounded" title="Add to Google Calendar"
+            <button class="px-2 py-1 bg-blue-700 hover:bg-blue-600 rounded flex items-center gap-1" title="Add to Google Calendar"
               onclick="window.remindersManager.addToGoogleCalendar('${reminder.id}')">
-              <i class="fas fa-calendar-plus mr-1"></i>GCal
+              ${window.icons?.toHTML?.('calendarPlus', { class: 'w-4 h-4' }) || ''}<span>GCal</span>
             </button>
-            <button class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded" title="Download ICS"
+            <button class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded flex items-center gap-1" title="Download ICS"
               onclick="window.remindersManager.downloadICS('${reminder.id}')">
-              <i class="fas fa-download mr-1"></i>ICS
+              ${window.icons?.toHTML?.('download', { class: 'w-4 h-4' }) || ''}<span>ICS</span>
             </button>
-            <button class="px-2 py-1 bg-green-700 hover:bg-green-600 rounded" title="Send Email"
+            <button class="px-2 py-1 bg-green-700 hover:bg-green-600 rounded flex items-center gap-1" title="Send Email"
               onclick="window.remindersManager.emailReminder('${reminder.id}')">
-              <i class="fas fa-envelope mr-1"></i>Email
+              ${window.icons?.toHTML?.('email', { class: 'w-4 h-4' }) || ''}<span>Email</span>
             </button>
-            <button class="px-2 py-1 bg-purple-700 hover:bg-purple-600 rounded" title="Notify Webhook"
+            <button class="px-2 py-1 bg-purple-700 hover:bg-purple-600 rounded flex items-center gap-1" title="Notify Webhook"
               onclick="window.remindersManager.postWebhook('${reminder.id}', 'due')">
-              <i class="fas fa-share-alt mr-1"></i>Webhook
+              ${window.icons?.toHTML?.('share', { class: 'w-4 h-4' }) || ''}<span>Webhook</span>
             </button>
           </div>
         </div>

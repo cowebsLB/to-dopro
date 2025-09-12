@@ -32,7 +32,7 @@ class AnalyticsPage {
                 <p class="text-gray-400 text-sm">Total Tasks</p>
                 <p id="analytics-total" class="text-2xl font-bold">0</p>
               </div>
-              <i class="fas fa-tasks text-blue-500 text-2xl"></i>
+              ${window.icons?.toHTML?.('general', { class: 'w-6 h-6 text-blue-400' }) || ''}
             </div>
           </div>
           <div class="bg-gray-800 rounded-lg p-6">
@@ -41,7 +41,7 @@ class AnalyticsPage {
                 <p class="text-gray-400 text-sm">Completion Rate</p>
                 <p id="analytics-completion" class="text-2xl font-bold">0%</p>
               </div>
-              <i class="fas fa-percentage text-green-500 text-2xl"></i>
+              ${window.icons?.toHTML?.('finance', { class: 'w-6 h-6 text-green-400' }) || ''}
             </div>
           </div>
           <div class="bg-gray-800 rounded-lg p-6">
@@ -50,7 +50,7 @@ class AnalyticsPage {
                 <p class="text-gray-400 text-sm">Avg. per Day</p>
                 <p id="analytics-daily" class="text-2xl font-bold">0</p>
               </div>
-              <i class="fas fa-calendar-day text-purple-500 text-2xl"></i>
+              ${window.icons?.toHTML?.('calendarPlus', { class: 'w-6 h-6 text-purple-400' }) || ''}
             </div>
           </div>
           <div class="bg-gray-800 rounded-lg p-6">
@@ -59,7 +59,7 @@ class AnalyticsPage {
                 <p class="text-gray-400 text-sm">Current Streak</p>
                 <p id="analytics-streak" class="text-2xl font-bold">0</p>
               </div>
-              <i class="fas fa-fire text-orange-500 text-2xl"></i>
+              ${window.icons?.toHTML?.('share', { class: 'w-6 h-6 text-orange-400' }) || ''}
             </div>
           </div>
         </div>
@@ -327,11 +327,11 @@ class AnalyticsPage {
           insight.type === 'warning' ? 'bg-yellow-900/20 border border-yellow-700' :
           'bg-blue-900/20 border border-blue-700'
         }">
-          <i class="fas ${
-            insight.type === 'success' ? 'fa-check-circle text-green-500' :
-            insight.type === 'warning' ? 'fa-exclamation-triangle text-yellow-500' :
-            'fa-info-circle text-blue-500'
-          } mt-0.5"></i>
+          ${
+            insight.type === 'success' ? window.icons?.toHTML?.('check', { class: 'w-5 h-5 text-green-400 mt-0.5' }) :
+            insight.type === 'warning' ? window.icons?.toHTML?.('warning', { class: 'w-5 h-5 text-yellow-400 mt-0.5' }) :
+            window.icons?.toHTML?.('info', { class: 'w-5 h-5 text-blue-400 mt-0.5' })
+          }
           <span class="text-sm">${insight.text}</span>
         </div>
       `).join('');

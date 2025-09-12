@@ -64,12 +64,12 @@ window.TodoApp.constants = {
   },
   
   CATEGORIES: {
-    'Work': '💼',
-    'Personal': '👤',
-    'Shopping': '🛒',
-    'Health': '🏥',
-    'Finance': '💰',
-    'General': '📝'
+    'Work': 'work',
+    'Personal': 'personal',
+    'Shopping': 'shopping',
+    'Health': 'health',
+    'Finance': 'finance',
+    'General': 'general'
   },
   
   PRIORITY_COLORS: {

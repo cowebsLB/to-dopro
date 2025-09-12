@@ -17,6 +17,7 @@ const STATIC_ASSETS = [
   './js/config.js',
   './js/storage.js',
   './js/utils.js',
+  './js/icons.js',
   './js/theme.js',
   './js/modal.js',
   './js/integrations.js',

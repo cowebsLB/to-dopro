@@ -7,11 +7,11 @@ class CategoriesPage {
   constructor() {
     this.STORAGE_KEY = 'TodoProCategories';
     this.defaultCategories = [
-      { id: 'general', name: 'General', color: 'gray', icon: '📝' },
-      { id: 'work', name: 'Work', color: 'blue', icon: '💼' },
-      { id: 'personal', name: 'Personal', color: 'green', icon: '🏠' },
-      { id: 'shopping', name: 'Shopping', color: 'purple', icon: '🛒' },
-      { id: 'health', name: 'Health', color: 'red', icon: '🏥' }
+      { id: 'general', name: 'General', color: 'gray', icon: 'general' },
+      { id: 'work', name: 'Work', color: 'blue', icon: 'work' },
+      { id: 'personal', name: 'Personal', color: 'green', icon: 'personal' },
+      { id: 'shopping', name: 'Shopping', color: 'purple', icon: 'shopping' },
+      { id: 'health', name: 'Health', color: 'red', icon: 'health' }
     ];
     this.categories = this.loadCategories();
   }
@@ -65,7 +65,7 @@ class CategoriesPage {
       <div class="category-card bg-gray-800 rounded-lg p-4 hover:bg-gray-700 transition-colors">
         <div class="flex items-center justify-between mb-3">
           <div class="flex items-center space-x-3">
-            <span class="text-2xl">${category.icon}</span>
+            <span class="text-2xl">${window.icons?.toHTML?.(category.icon, { class: 'w-6 h-6' }) || ''}</span>
             <div>
               <h5 class="font-medium">${category.name}</h5>
               <p class="text-sm text-gray-400">${this.getTaskCount(category.id)} tasks</p>
@@ -133,7 +133,7 @@ class CategoriesPage {
         ${stats.map(stat => `
           <div class="flex items-center justify-between p-3 bg-gray-700 rounded-lg">
             <div class="flex items-center space-x-3">
-              <span>${stat.icon}</span>
+              <span>${window.icons?.toHTML?.(stat.icon, { class: 'w-5 h-5' }) || ''}</span>
               <span>${stat.name}</span>
             </div>
             <div class="text-right">
@@ -159,7 +159,9 @@ class CategoriesPage {
           </div>
           <div>
             <label class="block text-sm font-medium mb-2">Icon</label>
-            <input type="text" id="category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" placeholder="📝" required>
+            <select id="category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" required>
+              ${Object.keys(window.icons?.paths || {general:1,work:1,personal:1,shopping:1,health:1,finance:1}).map(k=>`<option value="${k}">${k}</option>`).join('')}
+            </select>
           </div>
           <div>
             <label class="block text-sm font-medium mb-2">Color</label>
@@ -232,7 +234,9 @@ class CategoriesPage {
           </div>
           <div>
             <label class="block text-sm font-medium mb-2">Icon</label>
-            <input type="text" id="edit-category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" value="${category.icon}" required>
+            <select id="edit-category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" required>
+              ${Object.keys(window.icons?.paths || {general:1,work:1,personal:1,shopping:1,health:1,finance:1}).map(k=>`<option value="${k}" ${k===category.icon?'selected':''}>${k}</option>`).join('')}
+            </select>
           </div>
           <div>
             <label class="block text-sm font-medium mb-2">Color</label>
