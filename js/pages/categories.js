@@ -6,6 +6,7 @@
 class CategoriesPage {
   constructor() {
     this.STORAGE_KEY = 'TodoProCategories';
+    this.SUPABASE_TABLE = 'categories';
     this.defaultCategories = [
       { id: 'general', name: 'General', color: 'gray', icon: 'general' },
       { id: 'work', name: 'Work', color: 'blue', icon: 'work' },
@@ -13,13 +14,26 @@ class CategoriesPage {
       { id: 'shopping', name: 'Shopping', color: 'purple', icon: 'shopping' },
       { id: 'health', name: 'Health', color: 'red', icon: 'health' }
     ];
-    this.categories = this.loadCategories();
+    this.supabaseUser = null;
+    this.supabaseSyncEnabled = false;
+    this.categories = [];
   }
 
   init() {
-    this.createCategoriesUI();
-    this.bindEvents();
-    this.renderCategories();
+    this.checkSupabaseAuth().then(() => {
+      this.loadCategories();
+      this.createCategoriesUI();
+      this.bindEvents();
+      this.renderCategories();
+    });
+  }
+
+  async checkSupabaseAuth() {
+    if (window.supabaseClient && window.supabaseClient.supabase) {
+      const { data: { user } } = await window.supabaseClient.supabase.auth.getUser();
+      this.supabaseUser = user;
+      this.supabaseSyncEnabled = !!user;
+    }
   }
 
   createCategoriesUI() {
@@ -208,7 +222,7 @@ class CategoriesPage {
         return;
       }
 
-      const newCategory = { id, name, icon, color };
+      const newCategory = { id, name, icon, color, user_id: this.supabaseUser?.id || null };
       this.categories.push(newCategory);
       this.saveCategories();
       this.renderCategories();
@@ -281,10 +295,10 @@ class CategoriesPage {
         category.id = newId;
       }
 
-      this.saveCategories();
-      this.renderCategories();
-      window.modal.closeModal();
-      if (window.utils?.showToast) window.utils.showToast('Category updated!', 'success');
+  this.saveCategories();
+  this.renderCategories();
+  window.modal.closeModal();
+  if (window.utils?.showToast) window.utils.showToast('Category updated!', 'success');
     });
 
     modal.querySelector('.cancel-btn').addEventListener('click', () => window.modal.closeModal());
@@ -307,22 +321,63 @@ class CategoriesPage {
   }
 
   loadCategories() {
+    if (this.supabaseSyncEnabled) {
+      this.loadCategoriesFromSupabase();
+    } else {
+      try {
+        const raw = localStorage.getItem(this.STORAGE_KEY);
+        if (!raw) {
+          this.categories = [...this.defaultCategories];
+          return;
+        }
+        const data = JSON.parse(raw);
+        this.categories = Array.isArray(data) ? data : [...this.defaultCategories];
+      } catch (e) {
+        console.warn('Failed to load categories, using defaults', e);
+        this.categories = [...this.defaultCategories];
+      }
+    }
+  }
+
+  async loadCategoriesFromSupabase() {
     try {
-      const raw = localStorage.getItem(this.STORAGE_KEY);
-      if (!raw) return [...this.defaultCategories];
-      const data = JSON.parse(raw);
-      return Array.isArray(data) ? data : [...this.defaultCategories];
+      const { data, error } = await window.supabaseClient.supabase
+        .from(this.SUPABASE_TABLE)
+        .select('*')
+        .order('name', { ascending: true });
+      if (error) throw error;
+      this.categories = data || [];
+      this.renderCategories();
     } catch (e) {
-      console.warn('Failed to load categories, using defaults', e);
-      return [...this.defaultCategories];
+      console.error('Supabase load error:', e);
+      window.utils?.showToast('Failed to load categories from cloud', 'error');
+      this.categories = [...this.defaultCategories];
     }
   }
 
   saveCategories() {
+    if (this.supabaseSyncEnabled) {
+      this.saveCategoriesToSupabase();
+    } else {
+      try {
+        localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.categories));
+      } catch (e) {
+        console.error('Failed to save categories', e);
+      }
+    }
+  }
+
+  async saveCategoriesToSupabase() {
     try {
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.categories));
+      // Upsert all categories
+      const { error } = await window.supabaseClient.supabase
+        .from(this.SUPABASE_TABLE)
+        .upsert(this.categories, { onConflict: ['id'] });
+      if (error) throw error;
+      window.utils?.showToast('Categories synced to cloud!', 'success');
     } catch (e) {
-      console.error('Failed to save categories', e);
+      console.error('Supabase save error:', e);
+      window.utils?.showToast('Failed to sync categories to cloud', 'error');
     }
   }
 }

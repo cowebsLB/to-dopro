@@ -593,3 +593,155 @@ window.addEventListener('beforeunload', () => {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = TodoProApp;
 }
+
+// Auth modal logic
+(function(){
+  const modal = document.getElementById('auth-modal');
+  const form = document.getElementById('auth-form');
+  const emailInput = document.getElementById('auth-email');
+  const passwordInput = document.getElementById('auth-password');
+  const signInBtn = document.getElementById('sign-in-btn');
+  const signUpBtn = document.getElementById('sign-up-btn');
+  const closeBtn = document.getElementById('close-auth-modal');
+  const errorDiv = document.getElementById('auth-error');
+
+  function showModal() {
+    modal.classList.remove('hidden');
+    errorDiv.textContent = '';
+    emailInput.value = '';
+    passwordInput.value = '';
+  }
+  function hideModal() {
+    modal.classList.add('hidden');
+    errorDiv.textContent = '';
+  }
+
+  window.showAuthModal = showModal;
+  window.hideAuthModal = hideModal;
+
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    errorDiv.textContent = '';
+    signInBtn.disabled = true;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    try {
+      const { error } = await window.supabaseClient.signIn(email, password);
+      if (error) throw error;
+      hideModal();
+      window.utils?.showToast('Signed in!', 'success');
+    } catch (err) {
+      errorDiv.textContent = err.message || 'Sign in failed';
+    } finally {
+      signInBtn.disabled = false;
+    }
+  });
+
+  signUpBtn.addEventListener('click', async function() {
+    errorDiv.textContent = '';
+    signUpBtn.disabled = true;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    try {
+      const { error } = await window.supabaseClient.signUp(email, password);
+      if (error) throw error;
+      hideModal();
+      window.utils?.showToast('Account created! Check your email to confirm.', 'success');
+    } catch (err) {
+      errorDiv.textContent = err.message || 'Sign up failed';
+    } finally {
+      signUpBtn.disabled = false;
+    }
+  });
+
+  closeBtn.addEventListener('click', hideModal);
+
+  // Show modal if not logged in
+  document.addEventListener('DOMContentLoaded', function() {
+    if (!window.supabaseClient.user) {
+      showModal();
+    }
+  });
+
+  // Listen for login/logout events
+  window.onSupabaseLogin = function(user) {
+    hideModal();
+    window.utils?.showToast('Logged in!', 'success');
+  };
+  window.onSupabaseLogout = function() {
+    showModal();
+    window.utils?.showToast('Logged out!', 'info');
+  };
+
+  // Migrate local data to Supabase on login
+  window.onSupabaseLogin = async function(user) {
+    window.hideAuthModal?.();
+    // Migrate tasks
+    if (window.taskManager && window.taskManager.tasks?.length) {
+      const localTasks = window.taskManager.tasks.filter(t => !t.user_id);
+      if (localTasks.length) {
+        try {
+          await window.supabaseClient.supabase.from('tasks').upsert(
+            localTasks.map(t => ({ ...t, user_id: user.id })),
+            { onConflict: ['id'] }
+          );
+          window.utils?.showToast('Local tasks synced to cloud!', 'success');
+        } catch (e) {
+          window.utils?.showToast('Failed to sync local tasks', 'error');
+        }
+      }
+    }
+    // Migrate categories
+    if (window.categoriesManager && window.categoriesManager.categories?.length) {
+      const localCats = window.categoriesManager.categories.filter(c => !c.user_id);
+      if (localCats.length) {
+        try {
+          await window.supabaseClient.supabase.from('categories').upsert(
+            localCats.map(c => ({ ...c, user_id: user.id })),
+            { onConflict: ['id'] }
+          );
+          window.utils?.showToast('Local categories synced to cloud!', 'success');
+        } catch (e) {
+          window.utils?.showToast('Failed to sync local categories', 'error');
+        }
+      }
+    }
+    // Migrate reminders
+    if (window.remindersManager && window.remindersManager.reminders?.length) {
+      const localRems = window.remindersManager.reminders.filter(r => !r.user_id);
+      if (localRems.length) {
+        try {
+          await window.supabaseClient.supabase.from('reminders').upsert(
+            localRems.map(r => ({ ...r, user_id: user.id })),
+            { onConflict: ['id'] }
+          );
+          window.utils?.showToast('Local reminders synced to cloud!', 'success');
+        } catch (e) {
+          window.utils?.showToast('Failed to sync local reminders', 'error');
+        }
+      }
+    }
+  };
+})();
+
+// Offline support: fallback to localStorage if Supabase unavailable
+window.addEventListener('online', () => {
+  window.utils?.showToast('Back online!', 'info');
+  // Optionally re-sync data
+});
+window.addEventListener('offline', () => {
+  window.utils?.showToast('You are offline. Changes will be saved locally.', 'warning');
+});
+
+// UI polish: ensure all sections are accessible, add missing pages if needed
+// Example: show toast if navigation to missing section
+window.navigation = window.navigation || {};
+window.navigation.showSection = function(section) {
+  const el = document.getElementById(section);
+  if (!el) {
+    window.utils?.showToast('Section not found: ' + section, 'error');
+    return;
+  }
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+};

@@ -181,6 +181,47 @@ The app includes a service worker (`sw.js`) for offline functionality. It caches
 - Automatic backup and recovery
 - Export/import functionality for data portability
 
+## ☁️ Supabase Cloud Sync & Auth
+
+TodoPro now supports cloud sync and authentication via Supabase!
+
+### Setup Steps
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com/)
+2. **Add tables** for `tasks`, `categories`, and `reminders` with at least these columns:
+   - `id` (text, primary key)
+   - `user_id` (text)
+   - Other fields as needed (see code for schema)
+3. **Enable Row Level Security (RLS)** and set policies so users can only access their own data.
+4. **Get your Supabase URL and anon key** from your project settings.
+5. **Set Netlify environment variables**:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+6. **Deploy to Netlify**. The app will auto-detect env vars and connect to Supabase.
+
+### Authentication
+- On first visit, users see a login/signup modal.
+- Auth is handled via Supabase Auth (email/password).
+- After login, all tasks, categories, and reminders sync to the cloud.
+- Local data is migrated to Supabase on first login.
+
+### Offline Support
+- If offline, changes are saved locally and synced when back online.
+- Toast notifications indicate online/offline status.
+
+### Environment Variables
+Set these in Netlify:
+```
+SUPABASE_URL=your-supabase-url
+SUPABASE_ANON_KEY=your-supabase-anon-key
+```
+
+### Deployment
+- Just deploy to Netlify (or any static host that supports env vars).
+- No backend code required!
+
+---
+
 ## 🚀 Deployment
 
 ### GitHub Pages

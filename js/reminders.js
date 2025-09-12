@@ -10,17 +10,30 @@ class RemindersManager {
     this.isInitialized = false;
     this.notificationPermission = false;
     this.checkInterval = null;
+    this.supabaseUser = null;
+    this.supabaseSyncEnabled = false;
+    this.SUPABASE_TABLE = 'reminders';
   }
 
   init() {
     if (this.isInitialized) return;
     try { window.integrations?.init?.(); } catch {}
-    this.loadReminders();
-    this.bindEvents();
-    this.requestNotificationPermission();
-    this.startReminderCheck();
-    this.updateDisplay();
-    this.isInitialized = true;
+    this.checkSupabaseAuth().then(() => {
+      this.loadReminders();
+      this.bindEvents();
+      this.requestNotificationPermission();
+      this.startReminderCheck();
+      this.updateDisplay();
+      this.isInitialized = true;
+    });
+  }
+
+  async checkSupabaseAuth() {
+    if (window.supabaseClient && window.supabaseClient.supabase) {
+      const { data: { user } } = await window.supabaseClient.supabase.auth.getUser();
+      this.supabaseUser = user;
+      this.supabaseSyncEnabled = !!user;
+    }
   }
 
   bindEvents() {
@@ -82,7 +95,8 @@ class RemindersManager {
       active: true,
       created: new Date().toISOString(),
       triggered: false,
-      snoozeCount: 0
+      snoozeCount: 0,
+      user_id: this.supabaseUser?.id || null
     };
 
     this.reminders.push(reminder);
@@ -113,6 +127,9 @@ class RemindersManager {
       `Delete reminder "${reminder.title}"?`,
       () => {
         this.reminders = this.reminders.filter(r => r.id !== reminderId);
+        if (this.supabaseSyncEnabled) {
+          this.deleteReminderFromSupabase(reminderId);
+        }
         this.saveReminders();
         this.updateDisplay();
         this.showSuccess('Reminder deleted successfully!');
@@ -547,22 +564,72 @@ class RemindersManager {
   }
 
   loadReminders() {
-    try {
-      const saved = localStorage.getItem('todo-reminders');
-      if (saved) {
-        this.reminders = JSON.parse(saved);
+    if (this.supabaseSyncEnabled) {
+      this.loadRemindersFromSupabase();
+    } else {
+      try {
+        const saved = localStorage.getItem('todo-reminders');
+        if (saved) {
+          this.reminders = JSON.parse(saved);
+        }
+      } catch (error) {
+        console.error('Error loading reminders:', error);
+        this.reminders = [];
       }
-    } catch (error) {
-      console.error('Error loading reminders:', error);
+    }
+  }
+
+  async loadRemindersFromSupabase() {
+    try {
+      const { data, error } = await window.supabaseClient.supabase
+        .from(this.SUPABASE_TABLE)
+        .select('*')
+        .order('datetime', { ascending: true });
+      if (error) throw error;
+      this.reminders = data || [];
+      this.updateDisplay();
+    } catch (e) {
+      console.error('Supabase load error:', e);
+      window.utils?.showToast('Failed to load reminders from cloud', 'error');
       this.reminders = [];
     }
   }
 
   saveReminders() {
+    if (this.supabaseSyncEnabled) {
+      this.saveRemindersToSupabase();
+    } else {
+      try {
+        localStorage.setItem('todo-reminders', JSON.stringify(this.reminders));
+      } catch (error) {
+        console.error('Error saving reminders:', error);
+      }
+    }
+  }
+
+  async saveRemindersToSupabase() {
     try {
-      localStorage.setItem('todo-reminders', JSON.stringify(this.reminders));
-    } catch (error) {
-      console.error('Error saving reminders:', error);
+      // Upsert all reminders
+      const { error } = await window.supabaseClient.supabase
+        .from(this.SUPABASE_TABLE)
+        .upsert(this.reminders, { onConflict: ['id'] });
+      if (error) throw error;
+      window.utils?.showToast('Reminders synced to cloud!', 'success');
+    } catch (e) {
+      console.error('Supabase save error:', e);
+      window.utils?.showToast('Failed to sync reminders to cloud', 'error');
+    }
+  }
+
+  async deleteReminderFromSupabase(id) {
+    try {
+      const { error } = await window.supabaseClient.supabase
+        .from(this.SUPABASE_TABLE)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    } catch (e) {
+      console.error('Supabase delete error:', e);
     }
   }
 

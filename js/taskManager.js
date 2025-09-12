@@ -10,35 +10,86 @@ class TaskManager {
     this.currentSort = 'created';
     this.searchTerm = '';
     this.selectedTasks = new Set();
+    this.supabaseUser = null;
+    this.supabaseSyncEnabled = false;
+    this.supabaseTable = 'tasks';
   }
 
   init() {
-    this.loadTasks();
-    this.bindEvents();
-    this.render();
+    this.checkSupabaseAuth().then(() => {
+      this.loadTasks();
+      this.bindEvents();
+      this.render();
+    });
+  }
+
+  async checkSupabaseAuth() {
+    if (window.supabaseClient && window.supabaseClient.supabase) {
+      const { data: { user } } = await window.supabaseClient.supabase.auth.getUser();
+      this.supabaseUser = user;
+      this.supabaseSyncEnabled = !!user;
+    }
   }
 
   loadTasks() {
-    const saved = localStorage.getItem('todos') || localStorage.getItem('todopro_tasks');
-    if (saved) {
-      try {
-        this.tasks = JSON.parse(saved);
-      } catch (e) {
-        console.error('Failed to load tasks:', e);
-        this.tasks = [];
+    if (this.supabaseSyncEnabled) {
+      this.loadTasksFromSupabase();
+    } else {
+      const saved = localStorage.getItem('todos') || localStorage.getItem('todopro_tasks');
+      if (saved) {
+        try {
+          this.tasks = JSON.parse(saved);
+        } catch (e) {
+          console.error('Failed to load tasks:', e);
+          this.tasks = [];
+        }
       }
     }
   }
 
-  saveTasks() {
+  async loadTasksFromSupabase() {
     try {
-      localStorage.setItem('todos', JSON.stringify(this.tasks));
-      localStorage.setItem('todopro_tasks', JSON.stringify(this.tasks));
+      const { data, error } = await window.supabaseClient.supabase
+        .from(this.supabaseTable)
+        .select('*')
+        .order('created', { ascending: false });
+      if (error) throw error;
+      this.tasks = data || [];
+      this.render();
     } catch (e) {
-      console.error('Failed to save tasks:', e);
-      if (window.utils && window.utils.showToast) {
-        window.utils.showToast('Failed to save tasks - storage full', 'error');
+      console.error('Supabase load error:', e);
+      window.utils?.showToast('Failed to load tasks from cloud', 'error');
+      this.tasks = [];
+    }
+  }
+
+  saveTasks() {
+    if (this.supabaseSyncEnabled) {
+      this.saveTasksToSupabase();
+    } else {
+      try {
+        localStorage.setItem('todos', JSON.stringify(this.tasks));
+        localStorage.setItem('todopro_tasks', JSON.stringify(this.tasks));
+      } catch (e) {
+        console.error('Failed to save tasks:', e);
+        if (window.utils && window.utils.showToast) {
+          window.utils.showToast('Failed to save tasks - storage full', 'error');
+        }
       }
+    }
+  }
+
+  async saveTasksToSupabase() {
+    try {
+      // Upsert all tasks
+      const { error } = await window.supabaseClient.supabase
+        .from(this.supabaseTable)
+        .upsert(this.tasks, { onConflict: ['id'] });
+      if (error) throw error;
+      window.utils?.showToast('Tasks synced to cloud!', 'success');
+    } catch (e) {
+      console.error('Supabase save error:', e);
+      window.utils?.showToast('Failed to sync tasks to cloud', 'error');
     }
   }
 
@@ -56,7 +107,8 @@ class TaskManager {
       updated: new Date().toISOString(),
       tags: taskData.tags || [],
       subtasks: taskData.subtasks || [],
-      estimatedMinutes: this.parseDuration(taskData.duration)
+      estimatedMinutes: this.parseDuration(taskData.duration),
+      user_id: this.supabaseUser?.id || null
     };
 
     this.tasks.unshift(task);
@@ -112,6 +164,9 @@ class TaskManager {
 
     const task = this.tasks[taskIndex];
     this.tasks.splice(taskIndex, 1);
+    if (this.supabaseSyncEnabled) {
+      this.deleteTaskFromSupabase(id);
+    }
     this.saveTasks();
     this.render();
 
@@ -131,6 +186,48 @@ class TaskManager {
     }
 
     return true;
+  }
+
+  async loadTasksFromSupabase() {
+    try {
+      const { data, error } = await window.supabaseClient.supabase
+        .from(this.supabaseTable)
+        .select('*')
+        .order('created', { ascending: false });
+      if (error) throw error;
+      this.tasks = data || [];
+      this.render();
+    } catch (e) {
+      console.error('Supabase load error:', e);
+      window.utils?.showToast('Failed to load tasks from cloud', 'error');
+      this.tasks = [];
+    }
+  }
+
+  async saveTasksToSupabase() {
+    try {
+      // Upsert all tasks
+      const { error } = await window.supabaseClient.supabase
+        .from(this.supabaseTable)
+        .upsert(this.tasks, { onConflict: ['id'] });
+      if (error) throw error;
+      window.utils?.showToast('Tasks synced to cloud!', 'success');
+    } catch (e) {
+      console.error('Supabase save error:', e);
+      window.utils?.showToast('Failed to sync tasks to cloud', 'error');
+    }
+  }
+
+  async deleteTaskFromSupabase(id) {
+    try {
+      const { error } = await window.supabaseClient.supabase
+        .from(this.supabaseTable)
+        .delete()
+        .eq('id', id);
+      if (error) throw error;
+    } catch (e) {
+      console.error('Supabase delete error:', e);
+    }
   }
 
   toggleTask(id) {
