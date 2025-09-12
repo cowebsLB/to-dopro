@@ -639,22 +639,6 @@ if (typeof module !== 'undefined' && module.exports) {
       }
     });
   }
-    e.preventDefault();
-    errorDiv.textContent = '';
-    signInBtn.disabled = true;
-    const email = emailInput.value.trim();
-    const password = passwordInput.value;
-    try {
-      const { error } = await window.supabaseClient.signIn(email, password);
-      if (error) throw error;
-      hideModal();
-      window.utils?.showToast('Signed in!', 'success');
-    } catch (err) {
-      errorDiv.textContent = err.message || 'Sign in failed';
-    } finally {
-      signInBtn.disabled = false;
-    }
-  });
 
   signUpBtn.addEventListener('click', async function() {
     errorDiv.textContent = '';
