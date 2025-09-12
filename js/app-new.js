@@ -252,6 +252,7 @@ class TodoProApp {
     const addBtn = document.getElementById('add-btn');
     if (addBtn) {
       addBtn.addEventListener('click', () => {
+        console.log('Create Task button clicked');
         if (window.modal && window.modal.show) {
           window.modal.show();
         } else {

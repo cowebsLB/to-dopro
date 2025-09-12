@@ -85,7 +85,10 @@ class TaskManager {
       const { error } = await window.supabaseClient.supabase
         .from(this.supabaseTable)
         .upsert(this.tasks, { onConflict: ['id'] });
-      if (error) throw error;
+      if (error) {
+        window.utils?.showToast('Failed to sync tasks to cloud: ' + error.message, 'error');
+        throw error;
+      }
       window.utils?.showToast('Tasks synced to cloud!', 'success');
     } catch (e) {
       console.error('Supabase save error:', e);
@@ -498,7 +501,7 @@ class TaskManager {
     const todoInput = document.getElementById('todo-input');
     
     if (addBtn) {
-      addBtn.addEventListener('click', () => this.showAddTaskModal());
+  // Removed duplicate event binding to avoid conflicts with app-new.js
     }
 
     if (todoInput) {
