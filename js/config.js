@@ -34,6 +34,34 @@ window.TodoApp.elements = {
 window.TodoApp.constants = {
   STORAGE_KEY: 'todos',
   THEME_STORAGE_KEY: 'isDarkMode',
+  INTEGRATIONS: {
+    // Telemetry
+    GA_MEASUREMENT_ID: '', // e.g., 'G-XXXXXXX'
+    SENTRY_DSN: '', // e.g., 'https://<key>@o<org>.ingest.sentry.io/<project>'
+
+    // Email (EmailJS - client side)
+    EMAILJS_PUBLIC_KEY: '',
+    EMAILJS_SERVICE_ID: '',
+    EMAILJS_TEMPLATE_ID: '',
+
+    // Push notifications (choose one provider)
+    PUSH_PROVIDER: '', // 'onesignal' | 'fcm' | ''
+    ONESIGNAL_APP_ID: '',
+    FIREBASE_CONFIG: null, // { apiKey, authDomain, projectId, messagingSenderId, appId }
+
+    // Serverless webhook notifications (configure in serverless env, not client!)
+    WEBHOOK_ENDPOINT: '/.netlify/functions/notify',
+
+    // Calendar features
+    ENABLE_CALENDAR: true,
+    ENABLE_ICS_EXPORT: true,
+
+    // Feature flags
+    EMAIL_ON_CREATE: false,
+    EMAIL_ON_DUE: false,
+    WEBHOOK_ON_CREATE: false,
+    WEBHOOK_ON_DUE: true
+  },
   
   CATEGORIES: {
     'Work': '💼',

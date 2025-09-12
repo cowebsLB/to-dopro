@@ -184,17 +184,17 @@ class CalendarPage {
 }
 
 // Initialize calendar page when navigation loads it
-window.calendarPage = new CalendarPage();
+window.calendarManager = new CalendarPage();
 
 // Auto-initialize if we're on the calendar section
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     if (window.location.hash === '#calendar') {
-      window.calendarPage.init();
+      window.calendarManager.init();
     }
   });
 } else {
   if (window.location.hash === '#calendar') {
-    window.calendarPage.init();
+    window.calendarManager.init();
   }
 }

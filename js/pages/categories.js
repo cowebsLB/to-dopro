@@ -5,13 +5,15 @@
 
 class CategoriesPage {
   constructor() {
-    this.categories = [
+    this.STORAGE_KEY = 'TodoProCategories';
+    this.defaultCategories = [
       { id: 'general', name: 'General', color: 'gray', icon: '📝' },
       { id: 'work', name: 'Work', color: 'blue', icon: '💼' },
       { id: 'personal', name: 'Personal', color: 'green', icon: '🏠' },
       { id: 'shopping', name: 'Shopping', color: 'purple', icon: '🛒' },
       { id: 'health', name: 'Health', color: 'red', icon: '🏥' }
     ];
+    this.categories = this.loadCategories();
   }
 
   init() {
@@ -198,14 +200,15 @@ class CategoriesPage {
     const color = document.getElementById('category-color').value;
 
     if (name && icon && color) {
-      const newCategory = {
-        id: name.toLowerCase().replace(/\s+/g, '-'),
-        name,
-        icon,
-        color
-      };
+      const id = name.toLowerCase().replace(/\s+/g, '-');
+      if (this.categories.some(c => c.id === id)) {
+        if (window.utils?.showToast) window.utils.showToast('Category already exists.', 'warning');
+        return;
+      }
 
+      const newCategory = { id, name, icon, color };
       this.categories.push(newCategory);
+      this.saveCategories();
       this.renderCategories();
 
       if (window.utils && window.utils.showToast) {
@@ -215,10 +218,72 @@ class CategoriesPage {
   }
 
   editCategory(id) {
-    // Implementation for editing categories
-    if (window.utils && window.utils.showToast) {
-      window.utils.showToast('Edit functionality coming soon!', 'info');
-    }
+    if (!window.modal) return;
+    const category = this.categories.find(c => c.id === id);
+    if (!category) return;
+
+    const content = `
+      <div>
+        <h3 class="text-lg font-semibold mb-4">Edit Category</h3>
+        <form id="category-edit-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-2">Name</label>
+            <input type="text" id="edit-category-name" class="w-full px-3 py-2 bg-gray-700 rounded-lg" value="${category.name}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Icon</label>
+            <input type="text" id="edit-category-icon" class="w-full px-3 py-2 bg-gray-700 rounded-lg" value="${category.icon}" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-2">Color</label>
+            <select id="edit-category-color" class="w-full px-3 py-2 bg-gray-700 rounded-lg" required>
+              ${['gray','blue','green','red','purple','yellow'].map(c => `<option value="${c}" ${c===category.color?'selected':''}>${c[0].toUpperCase()+c.slice(1)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex space-x-3">
+            <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg">Save</button>
+            <button type="button" class="cancel-btn flex-1 bg-gray-600 hover:bg-gray-700 px-4 py-2 rounded-lg">Cancel</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    const modal = window.modal.showModal(content);
+
+    const form = modal.querySelector('#category-edit-form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newName = document.getElementById('edit-category-name').value;
+      const newIcon = document.getElementById('edit-category-icon').value;
+      const newColor = document.getElementById('edit-category-color').value;
+
+      // If name changes, update id too (and ensure uniqueness)
+      const newId = newName.toLowerCase().replace(/\s+/g, '-');
+      if (newId !== id && this.categories.some(c => c.id === newId)) {
+        if (window.utils?.showToast) window.utils.showToast('Another category with this name exists.', 'error');
+        return;
+      }
+
+      category.name = newName;
+      category.icon = newIcon;
+      category.color = newColor;
+
+      if (newId !== id) {
+        // Update references in tasks if taskManager exists
+        if (window.taskManager?.tasks?.length) {
+          window.taskManager.tasks.forEach(t => { if (t.category === id) t.category = newId; });
+          if (window.storage?.saveTodos) window.storage.saveTodos(window.taskManager.tasks);
+        }
+        category.id = newId;
+      }
+
+      this.saveCategories();
+      this.renderCategories();
+      window.modal.closeModal();
+      if (window.utils?.showToast) window.utils.showToast('Category updated!', 'success');
+    });
+
+    modal.querySelector('.cancel-btn').addEventListener('click', () => window.modal.closeModal());
   }
 
   deleteCategory(id) {
@@ -227,6 +292,7 @@ class CategoriesPage {
         'Are you sure you want to delete this category?',
         () => {
           this.categories = this.categories.filter(cat => cat.id !== id);
+          this.saveCategories();
           this.renderCategories();
           if (window.utils && window.utils.showToast) {
             window.utils.showToast('Category deleted!', 'success');
@@ -235,20 +301,40 @@ class CategoriesPage {
       );
     }
   }
+
+  loadCategories() {
+    try {
+      const raw = localStorage.getItem(this.STORAGE_KEY);
+      if (!raw) return [...this.defaultCategories];
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data : [...this.defaultCategories];
+    } catch (e) {
+      console.warn('Failed to load categories, using defaults', e);
+      return [...this.defaultCategories];
+    }
+  }
+
+  saveCategories() {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.categories));
+    } catch (e) {
+      console.error('Failed to save categories', e);
+    }
+  }
 }
 
 // Initialize categories page when navigation loads it
-window.categoriesPage = new CategoriesPage();
+window.categoriesManager = new CategoriesPage();
 
 // Auto-initialize if we're on the categories section
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
     if (window.location.hash === '#categories') {
-      window.categoriesPage.init();
+      window.categoriesManager.init();
     }
   });
 } else {
   if (window.location.hash === '#categories') {
-    window.categoriesPage.init();
+    window.categoriesManager.init();
   }
 }

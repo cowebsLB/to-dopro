@@ -14,6 +14,7 @@ class RemindersManager {
 
   init() {
     if (this.isInitialized) return;
+    try { window.integrations?.init?.(); } catch {}
     this.loadReminders();
     this.bindEvents();
     this.requestNotificationPermission();
@@ -89,6 +90,17 @@ class RemindersManager {
     this.updateDisplay();
     this.clearForm();
     this.showSuccess(`Reminder "${title}" created successfully!`);
+
+    // Optional integrations on create
+    try {
+      const flags = window.TodoApp?.constants?.INTEGRATIONS || {};
+      if (flags.WEBHOOK_ON_CREATE) {
+        window.integrations?.notifyWebhook?.('reminder_created', reminder);
+      }
+      if (flags.EMAIL_ON_CREATE) {
+        window.integrations?.sendEmailReminder?.(reminder);
+      }
+    } catch {}
   }
 
   deleteReminder(reminderId) {
@@ -251,6 +263,17 @@ class RemindersManager {
       this.scheduleNextOccurrence(reminder);
     }
 
+    // Optional integrations on due
+    try {
+      const flags = window.TodoApp?.constants?.INTEGRATIONS || {};
+      if (flags.WEBHOOK_ON_DUE) {
+        window.integrations?.notifyWebhook?.('reminder_due', reminder);
+      }
+      if (flags.EMAIL_ON_DUE) {
+        window.integrations?.sendEmailReminder?.(reminder);
+      }
+    } catch {}
+
     this.updateDisplay();
   }
 
@@ -397,9 +420,49 @@ class RemindersManager {
               ${datetime.toLocaleString()}
             </span>
           </div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <button class="px-2 py-1 bg-blue-700 hover:bg-blue-600 rounded" title="Add to Google Calendar"
+              onclick="window.remindersManager.addToGoogleCalendar('${reminder.id}')">
+              <i class="fas fa-calendar-plus mr-1"></i>GCal
+            </button>
+            <button class="px-2 py-1 bg-gray-700 hover:bg-gray-600 rounded" title="Download ICS"
+              onclick="window.remindersManager.downloadICS('${reminder.id}')">
+              <i class="fas fa-download mr-1"></i>ICS
+            </button>
+            <button class="px-2 py-1 bg-green-700 hover:bg-green-600 rounded" title="Send Email"
+              onclick="window.remindersManager.emailReminder('${reminder.id}')">
+              <i class="fas fa-envelope mr-1"></i>Email
+            </button>
+            <button class="px-2 py-1 bg-purple-700 hover:bg-purple-600 rounded" title="Notify Webhook"
+              onclick="window.remindersManager.postWebhook('${reminder.id}', 'due')">
+              <i class="fas fa-share-alt mr-1"></i>Webhook
+            </button>
+          </div>
         </div>
       `;
     }).join('');
+  }
+
+  addToGoogleCalendar(id) {
+    const rem = this.reminders.find(r => r.id === id); if (!rem) return;
+    const url = window.integrations?.buildGoogleCalendarUrl?.(rem);
+    if (url) window.open(url, '_blank'); else this.showInfo('Calendar integration not available');
+  }
+
+  downloadICS(id) {
+    const rem = this.reminders.find(r => r.id === id); if (!rem) return;
+    const ics = window.integrations?.generateICS?.(rem);
+    if (ics) window.integrations.downloadTextFile(`${rem.title || 'reminder'}.ics`, ics, 'text/calendar');
+  }
+
+  async emailReminder(id) {
+    const rem = this.reminders.find(r => r.id === id); if (!rem) return;
+    await window.integrations?.sendEmailReminder?.(rem);
+  }
+
+  async postWebhook(id, event='due') {
+    const rem = this.reminders.find(r => r.id === id); if (!rem) return;
+    await window.integrations?.notifyWebhook?.(event, rem);
   }
 
   getPriorityColor(priority) {
@@ -435,7 +498,23 @@ class RemindersManager {
   }
 
   toggleEmailReminders() {
-    this.showInfo('Email reminders feature coming soon!');
+    try {
+      const settings = JSON.parse(localStorage.getItem('reminder-settings') || '{}');
+      const current = settings.emailAddress || '';
+      const email = prompt('Enter your email address for reminders:', current);
+      if (email !== null) {
+        settings.emailAddress = email.trim();
+        localStorage.setItem('reminder-settings', JSON.stringify(settings));
+        if (email.trim()) {
+          this.showSuccess('Email saved. Use the Email action on a reminder to send.');
+        } else {
+          this.showInfo('Email cleared.');
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to save email', e);
+      this.showError('Could not save email settings');
+    }
   }
 
   updateNotificationToggle() {

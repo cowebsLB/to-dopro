@@ -7,7 +7,7 @@ class NavigationManager {
   constructor() {
     this.currentSection = 'dashboard';
     this.isMobile = window.innerWidth < 1024;
-    this.sidebarOpen = false;
+    this.isSidebarOpen = false;
     
     this.initializeElements();
     this.bindEvents();
@@ -17,8 +17,8 @@ class NavigationManager {
   initializeElements() {
     // Navigation elements
     this.sidebar = document.getElementById('sidebar');
-    this.sidebarOpen = document.getElementById('sidebar-open');
-    this.sidebarClose = document.getElementById('sidebar-close');
+    this.sidebarOpenBtn = document.getElementById('sidebar-open');
+    this.sidebarCloseBtn = document.getElementById('sidebar-close');
     this.mobileOverlay = document.getElementById('mobile-overlay');
     this.pageTitle = document.getElementById('page-title');
     
@@ -32,14 +32,14 @@ class NavigationManager {
 
   addAccessibilityAttributes() {
     // Add ARIA labels and titles for accessibility
-    if (this.sidebarOpen) {
-      this.sidebarOpen.setAttribute('aria-label', 'Open navigation menu');
-      this.sidebarOpen.setAttribute('title', 'Open menu');
+    if (this.sidebarOpenBtn) {
+      this.sidebarOpenBtn.setAttribute('aria-label', 'Open navigation menu');
+      this.sidebarOpenBtn.setAttribute('title', 'Open menu');
     }
     
-    if (this.sidebarClose) {
-      this.sidebarClose.setAttribute('aria-label', 'Close navigation menu');
-      this.sidebarClose.setAttribute('title', 'Close menu');
+    if (this.sidebarCloseBtn) {
+      this.sidebarCloseBtn.setAttribute('aria-label', 'Close navigation menu');
+      this.sidebarCloseBtn.setAttribute('title', 'Close menu');
     }
     
     const mobileAdd = document.getElementById('mobile-add');
@@ -63,12 +63,12 @@ class NavigationManager {
 
   bindEvents() {
     // Sidebar toggle events
-    if (this.sidebarOpen) {
-      this.sidebarOpen.addEventListener('click', () => this.openSidebar());
+    if (this.sidebarOpenBtn) {
+      this.sidebarOpenBtn.addEventListener('click', () => this.openSidebar());
     }
     
-    if (this.sidebarClose) {
-      this.sidebarClose.addEventListener('click', () => this.closeSidebar());
+    if (this.sidebarCloseBtn) {
+      this.sidebarCloseBtn.addEventListener('click', () => this.closeSidebar());
     }
     
     if (this.mobileOverlay) {
@@ -91,7 +91,7 @@ class NavigationManager {
     
     // Keyboard navigation
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.sidebarOpen && this.isMobile) {
+      if (e.key === 'Escape' && this.isSidebarOpen && this.isMobile) {
         this.closeSidebar();
       }
     });
@@ -107,7 +107,7 @@ class NavigationManager {
   }
 
   openSidebar() {
-    this.sidebarOpen = true;
+    this.isSidebarOpen = true;
     document.body.classList.add('sidebar-open');
     
     if (this.sidebar) {
@@ -122,7 +122,7 @@ class NavigationManager {
   }
 
   closeSidebar() {
-    this.sidebarOpen = false;
+    this.isSidebarOpen = false;
     document.body.classList.remove('sidebar-open');
     
     if (this.sidebar) {
@@ -130,8 +130,8 @@ class NavigationManager {
     }
     
     // Return focus to menu button
-    if (this.sidebarOpen) {
-      this.sidebarOpen.focus();
+    if (this.sidebarOpenBtn) {
+      this.sidebarOpenBtn.focus();
     }
   }
 
@@ -233,7 +233,7 @@ class NavigationManager {
     this.isMobile = window.innerWidth < 1024;
     
     // Close sidebar when switching to mobile
-    if (!wasMobile && this.isMobile && this.sidebarOpen) {
+    if (!wasMobile && this.isMobile && this.isSidebarOpen) {
       this.closeSidebar();
     }
     
@@ -329,13 +329,13 @@ class NavigationManager {
     }
 
     // Check if script is already being loaded
-    if (document.querySelector('script[src="js/pages/analytics.js"]')) {
+    if (document.querySelector('script[src="js/analytics.js"]')) {
       return;
     }
 
     // Fallback: load analytics script dynamically
     const script = document.createElement('script');
-    script.src = 'js/pages/analytics.js';
+    script.src = 'js/analytics.js';
     script.onload = () => {
       if (window.analytics && window.analytics.init) {
         window.analytics.init();
@@ -495,7 +495,7 @@ class NavigationManager {
   }
 
   isSidebarOpen() {
-    return this.sidebarOpen;
+    return this.isSidebarOpen;
   }
 
   // Initialize floating action button

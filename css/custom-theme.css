@@ -43,6 +43,23 @@
   box-sizing: border-box;
 }
 
+/* Chart containers: clamp height and prevent resize/transition loops */
+.chart-wrapper {
+  position: relative;
+  height: 280px !important;
+  min-height: 220px;
+  max-height: 340px;
+  overflow: hidden;
+  /* Avoid height transitions causing resize observer feedback with Chart.js */
+  transition: none !important;
+  contain: size layout paint style;
+}
+.chart-wrapper canvas {
+  display: block; /* remove inline gap */
+  width: 100% !important;
+  height: 100% !important;
+}
+
 body {
   background: var(--bg-primary);
   background-image: 

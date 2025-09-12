@@ -134,6 +134,11 @@ class TodoProApp {
       window.theme.init();
     }
 
+    // Initialize integrations (GA, Sentry, Push) early
+    if (window.integrations && window.integrations.init) {
+      try { window.integrations.init(); } catch (e) { console.warn('Integrations init failed', e); }
+    }
+
     // Initialize storage
     if (window.storage) {
       this.modules.storage = window.storage;

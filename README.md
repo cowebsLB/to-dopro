@@ -15,7 +15,7 @@ A comprehensive, modern todo list application with advanced productivity feature
 - ✅ **Subtasks**: Break down complex tasks into manageable subtasks
 - ✅ **Task Completion**: Mark tasks as complete with visual feedback
 
-### Advanced Features
+### Extra Tips
 
 - 📊 **Analytics Dashboard**: Comprehensive productivity analytics with charts
 - 📅 **Calendar View**: Visual calendar for task scheduling and planning
@@ -62,6 +62,8 @@ A comprehensive, modern todo list application with advanced productivity feature
    ```bash
    # Using Python
    python -m http.server 8000
+   # If 8000 is busy, try another port
+   python -m http.server 8001
    
    # Using Node.js
    npx serve .
@@ -100,7 +102,7 @@ A comprehensive, modern todo list application with advanced productivity feature
 
 ## 📁 Project Structure
 
-```
+```text
 todopro/
 ├── index.html              # Main HTML file
 ├── sw.js                   # Service worker for PWA
@@ -148,7 +150,7 @@ todopro/
 - `Escape`: Close modals
 - `Enter`: Save current action
 
-### Advanced Features
+### Advanced Tips
 
 - **Bulk Actions**: Select multiple tasks for batch operations
 - **Export Data**: Download your tasks in various formats
@@ -194,6 +196,31 @@ The app includes a service worker (`sw.js`) for offline functionality. It caches
 1. Connect your GitHub repository
 2. Deploy automatically on push
 3. Get a custom domain if desired
+
+#### Netlify functions (optional)
+
+To enable webhook notifications to Slack/Discord/Teams without exposing secrets in the browser:
+
+- Place your function in `functions/notify.js` (already included)
+- Configure environment variables in Netlify site settings:
+   - `SLACK_WEBHOOK_URL`
+   - `DISCORD_WEBHOOK_URL`
+   - `TEAMS_WEBHOOK_URL`
+- Ensure the client is pointing to `/.netlify/functions/notify` (default in `js/config.js`)
+
+The Reminders page and Integrations panel can send test payloads to this endpoint.
+
+### Integrations Setup
+
+Configure keys in `js/config.js` under `TodoApp.constants.INTEGRATIONS`:
+
+- Google Analytics 4: set `GA_MEASUREMENT_ID`
+- Sentry: set `SENTRY_DSN`
+- EmailJS: set `EMAILJS_PUBLIC_KEY`, `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`
+- Push (OneSignal): set `PUSH_PROVIDER` to `onesignal` and `ONESIGNAL_APP_ID`
+- Webhook endpoint: adjust `WEBHOOK_ENDPOINT` if deploying elsewhere
+
+In the app, go to the Integrations section to view status and run test actions.
 
 ### Manual Deployment
 
@@ -259,6 +286,6 @@ If you find this project helpful, please:
 
 ---
 
-**Built with ❤️ using modern web technologies**
+Built with ❤️ using modern web technologies.
 
-*Last updated: September 2025*
+Last updated: September 2025.

@@ -76,6 +76,9 @@
       
       /* Mobile responsive */
       @media (max-width: 1024px) {
+        #sidebar {
+          transform: translateX(-100%);
+        }
         .sidebar-open #sidebar {
           transform: translateX(0);
         }
@@ -372,37 +375,6 @@
           </div>
         </section>
 
-        <!-- Other sections will be added here... -->
-        <!-- For brevity, I'll add placeholders for other sections -->
-        <section id="analytics" class="section p-6">
-          <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-bold mb-6">Analytics</h1>
-            <div class="text-gray-400">Detailed analytics coming soon...</div>
-          </div>
-        </section>
-
-        <section id="categories" class="section p-6">
-          <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-bold mb-6">Categories</h1>
-            <div class="text-gray-400">Category management coming soon...</div>
-          </div>
-        </section>
-
-        <!-- Additional sections... -->
-        <section id="calendar" class="section p-6">
-          <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-bold mb-6">Calendar</h1>
-            <div class="text-gray-400">Calendar view coming soon...</div>
-          </div>
-        </section>
-
-        <section id="reminders" class="section p-6">
-          <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-bold mb-6">Reminders</h1>
-            <div class="text-gray-400">Reminder management coming soon...</div>
-          </div>
-        </section>
-
         <!-- Categories Section -->
         <section id="categories" class="section p-6">
           <div class="max-w-6xl mx-auto">
@@ -653,6 +625,9 @@
                 <div class="text-center text-gray-400 py-8">
                   No active reminders. Create your first reminder above!
                 </div>
+              </div>
+              <div class="mt-4 text-sm text-gray-400">
+                Tip: Click a reminder to see quick actions like Add to Google Calendar, download ICS, send Email, or notify Slack/Discord.
               </div>
             </div>
           </div>
@@ -1169,17 +1144,62 @@
           </div>
         </section>
 
-        <section id="history" class="section p-6">
-          <div class="max-w-6xl mx-auto">
-            <h1 class="text-3xl font-bold mb-6">History</h1>
-            <div class="text-gray-400">Productivity history coming soon...</div>
-          </div>
-        </section>
+        
 
         <section id="integrations" class="section p-6">
           <div class="max-w-6xl mx-auto">
             <h1 class="text-3xl font-bold mb-6">Integrations</h1>
-            <div class="text-gray-400">Third-party integrations coming soon...</div>
+            <div class="grid lg:grid-cols-3 gap-6">
+              <div class="lg:col-span-2 bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-plug text-blue-400 mr-2"></i>
+                  Status & Settings
+                </h3>
+                <ul class="space-y-2 text-sm" id="integrations-status">
+                  <li class="flex items-center justify-between bg-gray-700 p-3 rounded">
+                    <span>Google Analytics</span>
+                    <span class="px-2 py-1 rounded text-xs" data-int-status="ga">Unknown</span>
+                  </li>
+                  <li class="flex items-center justify-between bg-gray-700 p-3 rounded">
+                    <span>Sentry</span>
+                    <span class="px-2 py-1 rounded text-xs" data-int-status="sentry">Unknown</span>
+                  </li>
+                  <li class="flex items-center justify-between bg-gray-700 p-3 rounded">
+                    <span>EmailJS</span>
+                    <span class="px-2 py-1 rounded text-xs" data-int-status="emailjs">Unknown</span>
+                  </li>
+                  <li class="flex items-center justify-between bg-gray-700 p-3 rounded">
+                    <span>Push (OneSignal)</span>
+                    <span class="px-2 py-1 rounded text-xs" data-int-status="push">Unknown</span>
+                  </li>
+                  <li class="flex items-center justify-between bg-gray-700 p-3 rounded">
+                    <span>Webhook Endpoint</span>
+                    <span class="px-2 py-1 rounded text-xs" data-int-status="webhook">Unknown</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="bg-gray-800 rounded-xl p-6">
+                <h3 class="text-lg font-semibold mb-4 flex items-center">
+                  <i class="fas fa-vial text-green-400 mr-2"></i>
+                  Test Actions
+                </h3>
+                <div class="space-y-3">
+                  <button id="int-test-webhook" class="w-full bg-purple-600 hover:bg-purple-700 p-3 rounded-lg transition text-sm">
+                    <i class="fas fa-share-alt mr-2"></i>Send Test Webhook
+                  </button>
+                  <button id="int-test-email" class="w-full bg-green-600 hover:bg-green-700 p-3 rounded-lg transition text-sm">
+                    <i class="fas fa-envelope mr-2"></i>Send Test Email
+                  </button>
+                  <button id="int-test-gcal" class="w-full bg-blue-600 hover:bg-blue-700 p-3 rounded-lg transition text-sm">
+                    <i class="fas fa-calendar-plus mr-2"></i>Open Google Calendar Link
+                  </button>
+                  <button id="int-test-ics" class="w-full bg-gray-600 hover:bg-gray-700 p-3 rounded-lg transition text-sm">
+                    <i class="fas fa-download mr-2"></i>Download ICS Sample
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
@@ -1189,11 +1209,13 @@
     <script src="js/config.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/utils.js"></script>
+  <script src="js/integrations.js"></script>
     <script src="js/theme.js"></script>
     <script src="js/modal.js"></script>
-    <script src="js/taskManager.js"></script>
-    <script src="js/categories.js"></script>
-    <script src="js/pages/calendar.js"></script>
+  <script src="js/taskManager.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/pages/categories.js"></script>
+  <script src="js/pages/calendar.js"></script>
     <script src="js/reminders.js"></script>
     <script src="js/subtasks.js"></script>
     <script src="js/archives.js"></script>
@@ -1211,5 +1233,8 @@
     <button class="floating-action-btn" id="floating-add-btn" title="Quick Add Task">
       <i class="fas fa-plus"></i>
     </button>
+
+    <!-- Test script for component verification -->
+    <script src="test-components.js"></script>
   </body>
 </html>

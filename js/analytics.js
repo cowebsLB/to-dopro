@@ -9,6 +9,10 @@ class AnalyticsPage {
   }
 
   init() {
+    // Always destroy existing charts and rebuild UI to avoid stale DOM causing resize loops
+    try { Object.values(this.charts || {}).forEach(ch => { try { ch.destroy(); } catch(_){} }); } catch(_) {}
+    this.charts = {};
+
     this.createAnalyticsUI();
     this.initializeCharts();
     this.bindEvents();
@@ -62,12 +66,16 @@ class AnalyticsPage {
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <div class="bg-gray-800 rounded-lg p-6">
-            <h4 class="text-lg font-semibold mb-4">Daily Completion Trend</h4>
-            <canvas id="daily-completion-chart" width="400" height="200"></canvas>
+            <h4 class="text-lg font-semibold mb-4">Daily Completions (7 days)</h4>
+            <div class="relative" style="height: 140px; overflow: hidden;">
+              <svg id="daily-sparkline" width="600" height="120" viewBox="0 0 600 120" preserveAspectRatio="none" class="w-full"></svg>
+            </div>
           </div>
           <div class="bg-gray-800 rounded-lg p-6">
             <h4 class="text-lg font-semibold mb-4">Priority Distribution</h4>
-            <canvas id="priority-distribution-chart" width="400" height="200"></canvas>
+            <div class="chart-wrapper">
+              <canvas id="priority-distribution-chart" class="w-full h-full"></canvas>
+            </div>
           </div>
         </div>
 
@@ -83,6 +91,9 @@ class AnalyticsPage {
 
   initializeCharts() {
     // Charts will be initialized when data is loaded
+    // Defensive: if charts exist from a previous render, destroy them
+    Object.values(this.charts).forEach(ch => { try { ch.destroy(); } catch(_){} });
+    this.charts = {};
   }
 
   bindEvents() {
@@ -129,58 +140,47 @@ class AnalyticsPage {
   }
 
   updateCharts(todos) {
-    this.updateDailyCompletionChart(todos);
+    this.renderDailySparkline(todos);
     this.updatePriorityChart(todos);
   }
 
-  updateDailyCompletionChart(todos) {
-    const canvas = document.getElementById('daily-completion-chart');
-    if (!canvas || !window.Chart) return;
+  renderDailySparkline(todos) {
+    const svg = document.getElementById('daily-sparkline');
+    if (!svg) return;
 
-    const dailyData = this.getDailyCompletionData(todos);
+    const { data } = this.getDailyCompletionData(todos);
+    const width = 600; // matches SVG width
+    const height = 120; // matches SVG height
+    const padding = 8;
+    const n = data.length;
+    const max = Math.max(1, ...data);
 
-    if (this.charts.dailyCompletion) {
-      this.charts.dailyCompletion.destroy();
-    }
-
-    const ctx = canvas.getContext('2d');
-    this.charts.dailyCompletion = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: dailyData.labels,
-        datasets: [{
-          label: 'Tasks Completed',
-          data: dailyData.data,
-          borderColor: '#3b82f6',
-          backgroundColor: 'rgba(59, 130, 246, 0.1)',
-          borderWidth: 2,
-          fill: true,
-          tension: 0.4
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: false
-          }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: {
-              color: '#9ca3af'
-            }
-          },
-          x: {
-            ticks: {
-              color: '#9ca3af'
-            }
-          }
-        }
-      }
+    // Build points
+    const stepX = (width - padding * 2) / Math.max(1, n - 1);
+    const points = data.map((v, i) => {
+      const x = padding + i * stepX;
+      const y = height - padding - (v / max) * (height - padding * 2);
+      return [x, y];
     });
+
+    const pathD = points.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(' ');
+    const areaD = `${pathD} L ${padding + (n - 1) * stepX} ${height - padding} L ${padding} ${height - padding} Z`;
+
+    // Simple grid lines (optional)
+    const gridY = [0.25, 0.5, 0.75].map(frac => {
+      const y = height - padding - frac * (height - padding * 2);
+      return `<line x1="${padding}" y1="${y}" x2="${width - padding}" y2="${y}" stroke="#374151" stroke-width="1" opacity="0.6" />`;
+    }).join('');
+
+    const circles = points.map(([x,y], i) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#3b82f6" opacity="0.9"><title>Day ${i+1}: ${data[i]}</title></circle>`).join('');
+
+    svg.innerHTML = `
+      <rect x="0" y="0" width="${width}" height="${height}" fill="transparent" />
+      ${gridY}
+      <path d="${areaD}" fill="rgba(59, 130, 246, 0.15)" />
+      <path d="${pathD}" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      ${circles}
+    `;
   }
 
   updatePriorityChart(todos) {
@@ -232,8 +232,10 @@ class AnalyticsPage {
       labels.push(date.toLocaleDateString('en-US', { weekday: 'short' }));
 
       const completedOnDate = todos.filter(task => {
-        if (!task.completedAt) return false;
-        const completedDate = new Date(task.completedAt).toISOString().split('T')[0];
+        // Normalize completion field across data shapes
+        const ts = task.completedAt || task.completed;
+        if (!ts) return false;
+        const completedDate = new Date(ts).toISOString().split('T')[0];
         return completedDate === dateStr;
       }).length;
 
@@ -261,8 +263,9 @@ class AnalyticsPage {
 
   calculateStreak(todos) {
     const completedTasks = todos
-      .filter(task => task.completed && task.completedAt)
-      .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+      .map(t => ({ ...t, _completedTs: t.completedAt || t.completed }))
+      .filter(task => task.completed && task._completedTs)
+      .sort((a, b) => new Date(b._completedTs) - new Date(a._completedTs));
 
     if (completedTasks.length === 0) return 0;
 
@@ -271,7 +274,7 @@ class AnalyticsPage {
     let checkDate = new Date();
 
     for (let i = 0; i < completedTasks.length; i++) {
-      const taskDate = new Date(completedTasks[i].completedAt).toDateString();
+  const taskDate = new Date(completedTasks[i]._completedTs).toDateString();
       const expectedDate = checkDate.toDateString();
 
       if (taskDate === expectedDate) {
