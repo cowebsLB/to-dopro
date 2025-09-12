@@ -4,6 +4,12 @@
  */
 
 class TaskManager {
+  formatDuration(duration) {
+    // Simple implementation: return duration as string or formatted value
+    if (!duration) return '';
+    if (typeof duration === 'number') return duration + ' min';
+    return duration.toString();
+  }
   constructor() {
     this.tasks = [];
     this.currentFilter = 'all';
@@ -1085,12 +1091,12 @@ window.taskManager = new TaskManager();
 // Auto-initialize when navigation loads tasks section
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => {
-    if (window.navigation && window.navigation.getCurrentSection() === 'tasks') {
+    if (window.navigation && typeof window.navigation.getCurrentSection === 'function' && window.navigation.getCurrentSection() === 'tasks') {
       window.taskManager.init();
     }
   });
 } else {
-  if (window.navigation && window.navigation.getCurrentSection() === 'tasks') {
+  if (window.navigation && typeof window.navigation.getCurrentSection === 'function' && window.navigation.getCurrentSection() === 'tasks') {
     window.taskManager.init();
   }
 }
