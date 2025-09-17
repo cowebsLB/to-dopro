@@ -13,14 +13,39 @@
   }
 
   function init(config) {
-    // Use Netlify env vars if available
-    const url = config?.url || window.env?.SUPABASE_URL || '';
-    const anonKey = config?.anonKey || window.env?.SUPABASE_ANON_KEY || '';
-    loadScript(() => {
-      supabase = window.createClient(url, anonKey);
-      window.supabaseClient.supabase = supabase;
-      checkAuth();
-    });
+    // Prefer provided config; fallback to global env; else fetch from serverless function
+    const providedUrl = config?.url || window.env?.SUPABASE_URL || '';
+    const providedKey = config?.anonKey || window.env?.SUPABASE_ANON_KEY || '';
+
+    const startClient = (url, anonKey) => {
+      loadScript(() => {
+        supabase = window.createClient(url, anonKey);
+        window.supabaseClient.supabase = supabase;
+        checkAuth();
+      });
+    };
+
+    if (providedUrl && providedKey) {
+      startClient(providedUrl, providedKey);
+    } else {
+      // Attempt to fetch env from Netlify function
+      try {
+        fetch('/.netlify/functions/env', { headers: { 'Cache-Control': 'no-store' } })
+          .then(r => r.ok ? r.json() : Promise.reject(new Error('env fetch failed')))
+          .then(env => {
+            const url = env.SUPABASE_URL || providedUrl;
+            const anonKey = env.SUPABASE_ANON_KEY || providedKey;
+            if (!url || !anonKey) throw new Error('Missing Supabase env');
+            window.env = Object.assign({}, window.env, env);
+            startClient(url, anonKey);
+          })
+          .catch(() => {
+            console.warn('Supabase env not found; please configure in Account page');
+          });
+      } catch (e) {
+        console.warn('Env discovery failed', e);
+      }
+    }
   }
 
   function checkAuth() {

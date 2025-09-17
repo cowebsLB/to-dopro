@@ -218,6 +218,9 @@
             <li class="nav-item"><a href="#integrations" class="nav-link" data-section="integrations">
               <i class="fas fa-plug"></i> Integrations
             </a></li>
+            <li class="nav-item"><a href="#account" class="nav-link" data-section="account">
+              <i class="fas fa-user"></i> Account
+            </a></li>
           </ul>
         </div>
         
@@ -246,6 +249,41 @@
 
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-h-screen">
+      <!-- Desktop Top Bar with Profile (hidden on mobile) -->
+      <header class="hidden lg:flex items-center justify-end bg-gray-800/80 backdrop-blur-sm px-6 py-3 border-b border-gray-700 sticky top-0 z-30">
+        <div id="profile-area" class="relative">
+          <button id="profile-button" class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-gray-700/70 transition" aria-haspopup="true" aria-expanded="false">
+            <span id="profile-name" class="text-sm text-gray-200">Guest</span>
+            <div id="profile-avatar" class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-blue-500 flex items-center justify-center text-white font-semibold select-none">
+              G
+            </div>
+            <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+          </button>
+          <!-- Dropdown -->
+          <div id="profile-menu" class="absolute right-0 mt-2 w-64 bg-gray-800 border border-gray-700 rounded-xl shadow-2xl hidden">
+            <div class="px-4 py-3 border-b border-gray-700">
+              <div class="flex items-center gap-3">
+                <div id="profile-avatar-lg" class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-blue-500 flex items-center justify-center text-white font-semibold">G</div>
+                <div>
+                  <div id="profile-name-lg" class="text-sm font-semibold text-white">Guest</div>
+                  <div id="profile-email" class="text-xs text-gray-400">Not signed in</div>
+                </div>
+              </div>
+            </div>
+            <ul class="py-1">
+              <li>
+                <button id="profile-signin" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-gray-700 transition">Sign in</button>
+              </li>
+              <li>
+                <button id="profile-signout" class="w-full text-left px-4 py-2 text-sm text-gray-200 hover:bg-gray-700 transition hidden">Sign out</button>
+              </li>
+              <li class="border-t border-gray-700 mt-1">
+                <a href="#settings" class="block px-4 py-2 text-sm text-gray-200 hover:bg-gray-700 transition">Settings</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </header>
       <!-- Mobile Header -->
       <header class="lg:hidden bg-gray-800 p-4 flex items-center justify-between border-b border-gray-700">
         <button id="sidebar-open" class="p-2 rounded text-gray-400 hover:text-white" 
@@ -334,6 +372,63 @@
         <section id="analytics" class="section p-6">
           <div class="max-w-6xl mx-auto">
             <div class="text-gray-400">Loading analytics…</div>
+          </div>
+        </section>
+
+        <!-- Account / Sign In Section -->
+        <section id="account" class="section p-6">
+          <div class="max-w-2xl mx-auto">
+            <div class="mb-6">
+              <h1 class="text-3xl font-bold mb-2">Account</h1>
+              <p class="text-gray-400">Connect to Supabase and sign in to sync your data.</p>
+            </div>
+
+            <!-- Connection Card -->
+            <div class="bg-gray-800 rounded-xl p-6 mb-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">Supabase Connection</h3>
+                <span id="sb-conn-status" class="px-2 py-1 text-xs rounded bg-gray-700 text-gray-300">Disconnected</span>
+              </div>
+              <div class="grid gap-4">
+                <div>
+                  <label for="sb-url" class="block text-sm text-gray-300 mb-1">Project URL</label>
+                  <input id="sb-url" type="text" placeholder="https://YOUR-PROJECT.supabase.co" class="w-full p-3 rounded bg-gray-700 text-white placeholder-gray-400">
+                </div>
+                <div>
+                  <label for="sb-key" class="block text-sm text-gray-300 mb-1">Anon Key</label>
+                  <input id="sb-key" type="password" placeholder="supabase anon public key" class="w-full p-3 rounded bg-gray-700 text-white placeholder-gray-400">
+                </div>
+                <div class="flex gap-3">
+                  <button id="sb-save-connect" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Save & Connect</button>
+                  <button id="sb-test" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded">Test Connection</button>
+                </div>
+                <p class="text-xs text-gray-400">Keys are stored locally in your browser. Use environment variables for production deployments.</p>
+              </div>
+            </div>
+
+            <!-- Auth Card -->
+            <div class="bg-gray-800 rounded-xl p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold">Sign In</h3>
+                <span id="sb-auth-status" class="px-2 py-1 text-xs rounded bg-gray-700 text-gray-300">Logged out</span>
+              </div>
+              <div class="grid gap-4">
+                <div>
+                  <label for="sb-email" class="block text-sm text-gray-300 mb-1">Email</label>
+                  <input id="sb-email" type="email" placeholder="you@example.com" class="w-full p-3 rounded bg-gray-700 text-white placeholder-gray-400">
+                </div>
+                <div>
+                  <label for="sb-password" class="block text-sm text-gray-300 mb-1">Password</label>
+                  <input id="sb-password" type="password" placeholder="••••••••" class="w-full p-3 rounded bg-gray-700 text-white placeholder-gray-400">
+                </div>
+                <div class="flex flex-wrap gap-3">
+                  <button id="sb-signin" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded">Sign In</button>
+                  <button id="sb-signup" class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded">Sign Up</button>
+                  <button id="sb-signout" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded hidden">Sign Out</button>
+                </div>
+                <div class="text-sm text-gray-400" id="sb-user-info">Not signed in.</div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1188,6 +1283,59 @@
                     <span class="px-2 py-1 rounded text-xs" data-int-status="webhook">Unknown</span>
                   </li>
                 </ul>
+
+                <!-- Editable Settings -->
+                <div class="mt-4">
+                  <button id="int-edit-toggle" class="bg-gray-700 hover:bg-gray-600 px-3 py-2 rounded text-sm">Edit Settings</button>
+                  <div id="int-edit-form" class="mt-3 space-y-3 hidden">
+                    <div class="grid md:grid-cols-2 gap-3">
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Google Analytics Measurement ID</label>
+                        <input id="cfg-ga" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="e.g., G-XXXXXXX" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Sentry DSN</label>
+                        <input id="cfg-sentry" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="https://<key>@o<org>.ingest.sentry.io/<project>" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">EmailJS Public Key</label>
+                        <input id="cfg-emailjs-public" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="public_xxx" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">EmailJS Service ID</label>
+                        <input id="cfg-emailjs-service" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="service_xxx" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">EmailJS Template ID</label>
+                        <input id="cfg-emailjs-template" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="template_xxx" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Push Provider</label>
+                        <select id="cfg-push-provider" class="w-full px-3 py-2 bg-gray-700 rounded">
+                          <option value="">None</option>
+                          <option value="onesignal">OneSignal</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">OneSignal App ID</label>
+                        <input id="cfg-onesignal-appid" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-gray-400 mb-1">Webhook Endpoint URL</label>
+                        <input id="cfg-webhook-endpoint" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="https://your-site/.netlify/functions/notify" />
+                      </div>
+                      <div class="md:col-span-2">
+                        <label class="block text-xs text-gray-400 mb-1">Notification Email (for test email)</label>
+                        <input id="cfg-email-address" class="w-full px-3 py-2 bg-gray-700 rounded" placeholder="you@example.com" />
+                      </div>
+                    </div>
+                    <div class="flex gap-2">
+                      <button id="int-save" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm">Save</button>
+                      <button id="int-cancel" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded text-sm">Cancel</button>
+                    </div>
+                    <p class="text-xs text-gray-400">Note: These values are stored in your browser only (localStorage). Use server-side endpoints for secrets.</p>
+                  </div>
+                </div>
               </div>
 
               <div class="bg-gray-800 rounded-xl p-6">
@@ -1221,6 +1369,8 @@
     <script src="js/storage.js"></script>
     <script src="js/utils.js"></script>
   <script src="js/supabase.js"></script>
+  <script src="js/auth-page.js"></script>
+  <script src="js/profile.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/integrations.js"></script>
     <script src="js/theme.js"></script>

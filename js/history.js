@@ -146,15 +146,27 @@ class HistoryManager {
     const canvas = document.getElementById('activity-chart');
     if (!canvas) return;
 
-    // Simple chart showing last 30 days of activity
+    // Ensure canvas resolution matches its displayed size (for crisp text)
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const displayWidth = Math.max(320, Math.floor(rect.width));
+    const displayHeight = Math.max(200, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(displayWidth * dpr) || canvas.height !== Math.floor(displayHeight * dpr)) {
+      canvas.width = Math.floor(displayWidth * dpr);
+      canvas.height = Math.floor(displayHeight * dpr);
+    }
+
     const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0); // reset any transforms
+    ctx.scale(dpr, dpr); // work in CSS pixels
+
     const chartData = this.getChartData(30);
 
-    // Clear canvas
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Clear canvas (in CSS pixel space)
+    ctx.clearRect(0, 0, displayWidth, displayHeight);
 
-    // Simple bar chart implementation
-    this.drawSimpleChart(ctx, chartData, canvas.width, canvas.height);
+    // Draw simple bar chart
+    this.drawSimpleChart(ctx, chartData, displayWidth, displayHeight);
   }
 
   getChartData(days) {
@@ -189,61 +201,80 @@ class HistoryManager {
   }
 
   drawSimpleChart(ctx, data, width, height) {
-    const padding = 40;
-    const chartWidth = width - padding * 2;
-    const chartHeight = height - padding * 2;
+    const paddingLeft = 46;
+    const paddingRight = 12;
+    const paddingTop = 20;
+    const paddingBottom = 36;
+    const chartWidth = Math.max(10, width - (paddingLeft + paddingRight));
+    const chartHeight = Math.max(10, height - (paddingTop + paddingBottom));
     const barWidth = chartWidth / data.length;
     const maxValue = Math.max(...data.map(d => Math.max(d.completed, d.created)), 1);
 
     // Set font and colors
-    ctx.font = '12px Arial';
+    ctx.font = '12px system-ui, -apple-system, Segoe UI, Roboto, Arial';
     ctx.fillStyle = '#374151';
 
     // Draw grid lines
     for (let i = 0; i <= 5; i++) {
-      const y = padding + (chartHeight / 5) * i;
+      const y = paddingTop + (chartHeight / 5) * i;
       ctx.strokeStyle = '#4B5563';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(padding, y);
-      ctx.lineTo(width - padding, y);
+      ctx.moveTo(paddingLeft, y);
+      ctx.lineTo(width - paddingRight, y);
       ctx.stroke();
 
       // Y-axis labels
       const value = Math.round((maxValue / 5) * (5 - i));
       ctx.fillStyle = '#9CA3AF';
-      ctx.fillText(value.toString(), 10, y + 4);
+      ctx.textAlign = 'right';
+      ctx.fillText(value.toString(), paddingLeft - 8, y + 4);
     }
 
     // Draw bars
+    ctx.textAlign = 'center';
     data.forEach((item, index) => {
-      const x = padding + index * barWidth;
+      const x = paddingLeft + index * barWidth;
       const completedHeight = (item.completed / maxValue) * chartHeight;
       const createdHeight = (item.created / maxValue) * chartHeight;
 
       // Completed tasks (blue)
       ctx.fillStyle = '#3B82F6';
-      ctx.fillRect(x + 2, padding + chartHeight - completedHeight, barWidth / 2 - 2, completedHeight);
+      ctx.fillRect(x + 2, paddingTop + chartHeight - completedHeight, barWidth / 2 - 2, completedHeight);
 
       // Created tasks (green)
       ctx.fillStyle = '#10B981';
-      ctx.fillRect(x + barWidth / 2, padding + chartHeight - createdHeight, barWidth / 2 - 2, createdHeight);
+      ctx.fillRect(x + barWidth / 2, paddingTop + chartHeight - createdHeight, barWidth / 2 - 2, createdHeight);
 
       // X-axis labels
       ctx.fillStyle = '#9CA3AF';
-      ctx.fillText(item.label, x + barWidth / 4, height - 10);
+      // Auto-skip labels to avoid overlap
+      const approxLabelWidth = 24; // px
+      const maxLabels = Math.max(4, Math.floor(chartWidth / approxLabelWidth));
+      const step = Math.max(1, Math.ceil(data.length / maxLabels));
+      if (index % step === 0 || index === data.length - 1 || item.label === 'Today' || item.label === 'Yesterday') {
+        ctx.fillText(item.label, x + barWidth / 2, height - paddingBottom + 16);
+      }
     });
 
     // Legend
+    const legendX = width - paddingRight - 120;
+    const legendY = paddingTop + 4;
+    const legendLineH = 18;
+    // optional backdrop for contrast
+    ctx.fillStyle = 'rgba(17,24,39,0.6)'; // bg-gray-900/60
+    ctx.fillRect(legendX - 8, legendY - 6, 130, legendLineH * 2 + 12);
+
     ctx.fillStyle = '#3B82F6';
-    ctx.fillRect(width - 150, 20, 12, 12);
+    ctx.fillRect(legendX, legendY, 12, 12);
     ctx.fillStyle = '#E5E7EB';
-    ctx.fillText('Completed', width - 130, 30);
+    ctx.textAlign = 'left';
+    ctx.fillText('Completed', legendX + 18, legendY + 10);
 
     ctx.fillStyle = '#10B981';
-    ctx.fillRect(width - 150, 40, 12, 12);
+    ctx.fillRect(legendX, legendY + legendLineH, 12, 12);
     ctx.fillStyle = '#E5E7EB';
-    ctx.fillText('Created', width - 130, 50);
+    ctx.fillText('Created', legendX + 18, legendY + legendLineH + 10);
   }
 
   calculateStreak() {

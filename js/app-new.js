@@ -129,6 +129,15 @@ class TodoProApp {
   }
 
   initializeCoreModules() {
+    // Initialize Supabase from saved config if available (idempotent)
+    try {
+      const url = localStorage.getItem('sb.url') || window.env?.SUPABASE_URL;
+      const anonKey = localStorage.getItem('sb.anonKey') || window.env?.SUPABASE_ANON_KEY;
+      if (url && anonKey && window.supabaseClient && !window.supabaseClient.supabase) {
+        window.supabaseClient.init({ url, anonKey });
+      }
+    } catch (e) { /* no-op */ }
+
     // Initialize theme system
     if (window.theme && window.theme.init) {
       window.theme.init();
